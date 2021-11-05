@@ -36,8 +36,7 @@ contract("Wallburners", async accounts => {
     let price = web3.utils.toBN(web3.utils.toWei('5'));
     let val = price.add(web3.utils.toWei(web3.utils.toBN('0'), 'wei'));
 
-    const buyTx = await wb.buy(tokenId, price,
-                               {from: accounts[1], value : price});
+    const buyTx = await wb.buy(tokenId, {from: accounts[1], value : price});
     let cost = await costInEth(buyTx);
     balanceBuyer = web3.utils.toBN(balanceBuyer).sub(cost);
 
@@ -47,12 +46,11 @@ contract("Wallburners", async accounts => {
 
     owner = await wb.ownerOf(tokenId);
     assert.equal(owner, accounts[1]);
-    const confRecTx = await wb.confirmReceipt(tokenId, {from: accounts[1]});
-    cost = await costInEth(confRecTx);
-    balanceBuyer = balanceBuyer.sub(cost);
-    const confDelTx = await wb.confirmDelete(tokenId, {from: accounts[0]});
-    cost = await costInEth(confDelTx);
-    balanceSeller = balanceSeller.sub(cost);
+
+    const confTx = await wb.confirmLockChange(tokenId, {from: accounts[0]});
+    cost = await costInEth(confTx);
+    balanceSeller = web3.utils.toBN(balanceSeller).sub(cost);
+
     let balanceAfterBuyer = await web3.eth.getBalance(accounts[1]);
     let balanceAfterSeller = await web3.eth.getBalance(accounts[0]);
     assert.equal(balanceSeller.add(price).toString(), balanceAfterSeller,
@@ -73,8 +71,7 @@ contract("Wallburners", async accounts => {
     const xferATx = await wb.transferFrom(accounts[0], accounts[1], tokenId);
     owner = await wb.ownerOf(tokenId);
     assert.equal(owner, accounts[1]);
-    const confRecTx = await wb.confirmReceipt(tokenId, {from: accounts[1]});
-    const confDelTx = await wb.confirmDelete(tokenId, {from: accounts[0]});
+    const confTx = await wb.confirmLockChange(tokenId, {from: accounts[0]});
     // Now it's safe to initiate another transfer
     const xferBTx = await wb.transferFrom(accounts[1], accounts[2], tokenId,
                                           {from: accounts[1]});

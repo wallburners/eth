@@ -13,25 +13,23 @@ contract Wallburners is
     ERC721Pausable
 {
 
-  enum TransferState
-  {
-    NOT_STARTED,
-    INITIATED,
-    RECEIVED,
-    SRC_DELETED,
-    COMPLETE
-  }
-
-  // Mapping tokenID to transfer status.
-  mapping(uint256 => TransferState) private _transferState;
-
-  //  Mapping tokenID to other party (buyer before transfer called and
-  // preivous owner after). Reset when everything done
-  // (ie assets transferred and escrow withdrawn).
+  //  Mapping tokenID to renter/borrower (if rental is in progress) or
+  // buyer (purchase in progress before transfer) or seller (purchase after
+  // transfer).
   mapping(uint256 => address) private _otherParty;
 
-  //  Mapping tokenID to escrowed amount.
+  //  Mapping tokenID to escrowed (or rental) amount.
   mapping(uint256 => uint256) private _escrowedAmount;
+
+  struct Operation {
+    bool active; // By default everything is 0/false
+    bool rental;
+    bool isExpiration;
+    uint256 time; // To interpret as a duration or expiration date based on bool
+  }
+
+  //  Mapping tokenID to params for operation in progress.
+  mapping(uint256 => Operation) private _operation;
 
   bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
 
@@ -82,14 +80,13 @@ contract Wallburners is
     return super.supportsInterface(interfaceId);
   }
 
-  function buy(uint256 tokenId, uint256 amount) public payable {
-    require(_transferState[tokenId] == TransferState.NOT_STARTED,
-            "WBR: transfer already in progress");
+  function buy(uint256 tokenId) public payable {
     require(_escrowedAmount[tokenId] == 0, "WBR: money already escrowed.");
-    require(_otherParty[tokenId] == address(0),
-            "WBR: invalid transfer in progress");
-    require(msg.value >= amount, "WBR: I don't believe in tipping");
-    _escrowedAmount[tokenId] = amount;
+    require(!_operation[tokenId].active, "WBR: purchase or rental in progress");
+    _escrowedAmount[tokenId] = msg.value;
+    _operation[tokenId].active = true;
+    _operation[tokenId].rental = false;
+    _operation[tokenId].time = 0;
     _otherParty[tokenId] = msg.sender;
   }
 
@@ -98,57 +95,81 @@ contract Wallburners is
       address to,
       uint256 tokenId
   ) internal override {
-    require(_transferState[tokenId] == TransferState.NOT_STARTED,
-            "WBR: transfer already in progress");
+    if (_operation[tokenId].active) {
+      require(!_operation[tokenId].rental, "WBR: rental already in progress");
+    }
     if (_escrowedAmount[tokenId] > 0) {
       require(_otherParty[tokenId] == to,
-              "WBR: transfer to non-buyer. Refund beofre.");
+              "WBR: transfer to non-buyer. Refund before.");
     }
-    _transferState[tokenId] = TransferState.INITIATED;
+    _operation[tokenId].active = true;
+    _operation[tokenId].rental = false;
+    _operation[tokenId].time = 0;
     _otherParty[tokenId] = from;
     super._transfer(from, to, tokenId);
   }
 
-  function confirmReceipt(uint256 tokenId) public {
-      require(ownerOf(tokenId) == msg.sender);
-      if (_transferState[tokenId] == TransferState.INITIATED) {
-          _transferState[tokenId] = TransferState.RECEIVED;
-      } else if (_transferState[tokenId] == TransferState.SRC_DELETED) {
-          _transferState[tokenId] = TransferState.COMPLETE;
-          paySeller(tokenId);
-      } else if (_transferState[tokenId] == TransferState.RECEIVED) {
-          revert("WBR: already received.");
-      } else {
-          revert("WBR: invalid state for confirmReceipt");
-      }
+  function confirmLockChange(uint256 tokenId) public {
+    require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender),
+            "WBR: only default admin can confirm lock change");
+    require(_operation[tokenId].active && !_operation[tokenId].rental,
+            "WBR: no purchase in progress");
+
+    _operation[tokenId].active = false;
+    _operation[tokenId].rental = false;
+
+    sendEscrowedAmountToOtherParty(tokenId);
   }
 
-  function confirmDelete(uint256 tokenId) public {
-      require(_otherParty[tokenId] == msg.sender);
-      if (_transferState[tokenId] == TransferState.INITIATED) {
-          _transferState[tokenId] = TransferState.SRC_DELETED;
-      } else if (_transferState[tokenId] == TransferState.RECEIVED) {
-          _transferState[tokenId] = TransferState.COMPLETE;
-          paySeller(tokenId);
-      } else if (_transferState[tokenId] == TransferState.SRC_DELETED) {
-          revert("WBR: already deleted.");
-      } else {
-          revert("WBR: invalid state for confirmDelete");
-      }
+  function sendEscrowedAmountToOtherParty(uint256 tokenId) internal {
+    require(_otherParty[tokenId] != address(0),
+            "WBR: no other party to send to.");
+
+    uint256 amount = _escrowedAmount[tokenId];
+    address payable seller = payable(_otherParty[tokenId]);
+
+    _operation[tokenId].active = false;
+    _otherParty[tokenId] = address(0);
+    _escrowedAmount[tokenId] = 0;
+
+    if (amount > 0) {
+      seller.transfer(amount);
+    }
   }
 
-  function paySeller(uint256 tokenId) internal {
-      require(_transferState[tokenId] == TransferState.COMPLETE);
-
-      uint256 amount = _escrowedAmount[tokenId];
-      address payable seller = payable(msg.sender);
-
-      _transferState[tokenId] = TransferState.NOT_STARTED;
-      _otherParty[tokenId] = address(0);
-      _escrowedAmount[tokenId] = 0;
-
-      if (amount > 0) {
-        seller.transfer(amount);
-      }
+  function rent(uint256 tokenId, uint32 duration) public payable {
+    require(!_operation[tokenId].active, "WBR: rental or purchase in progress");
+    require(duration < 86400 * 30, "WBR: max rental duration is 30 days");
+    _operation[tokenId].active = true;
+    _operation[tokenId].rental = true;
+    _operation[tokenId].isExpiration = true;
+    _operation[tokenId].time = duration;
+    _escrowedAmount[tokenId] = msg.value;
+    _otherParty[tokenId] = msg.sender;
   }
+
+  function startRental(uint256 tokenId) public payable {
+    require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender),
+            "WBR: only default admin can confirm access to rental");
+    require(_operation[tokenId].active && _operation[tokenId].rental,
+            "WBR: no rental in progress");
+
+    _operation[tokenId].isExpiration = false;
+    _operation[tokenId].time = block.timestamp + _operation[tokenId].time;
+  }
+
+  function closeRental(uint256 tokenId) public payable {
+    require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender),
+            "WBR: only default admin can confirm end of rental");
+    require(_operation[tokenId].active && _operation[tokenId].rental,
+            "WBR: no rental in progress");
+
+    _operation[tokenId].active = false;
+    _operation[tokenId].rental = false;
+    _operation[tokenId].isExpiration = false;
+    _operation[tokenId].time = 0;
+
+    sendEscrowedAmountToOtherParty(tokenId);
+  }
+
 }
