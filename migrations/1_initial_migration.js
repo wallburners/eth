@@ -1,7 +1,14 @@
 const Migrations = artifacts.require("Migrations");
 const Wallburners = artifacts.require("Wallburners");
+const ExtMarketplace = artifacts.require("ExtMarketplace");
+const fs = require('fs');
 
-module.exports = function (deployer) {
-  deployer.deploy(Migrations);
-  deployer.deploy(Wallburners);
+module.exports = async function (deployer) {
+  await deployer.deploy(Migrations);
+  await deployer.deploy(Wallburners);
+  await deployer.deploy(ExtMarketplace, Wallburners.address);
+  // Mint first NFT for tests.
+  const wb = await Wallburners.deployed();
+  wb.mint();
+  fs.writeFileSync('wb.addr', Wallburners.address);
 };
