@@ -13,33 +13,21 @@ contract Wallburners is
     ERC721Pausable
 {
 
-  //  Mapping tokenID to renter/borrower (if rental is in progress) or
-  // buyer (purchase in progress before transfer) or seller (purchase after
-  // transfer).
-  mapping(uint256 => address) private _otherParty;
+  //  Mapping tokenID to price. Actual price is 1 wei cheaper, meaning
+  // that a value of 1 actually means anybody can get it for free
+  // (only have to pay gas) and a value of 0 means it's not for sale.
+  mapping(uint256 => uint256) private _salePricePlusOne;
 
-  //  Mapping tokenID to escrowed (or rental) amount.
-  mapping(uint256 => uint256) private _escrowedAmount;
-
-  struct Operation {
-    bool active; // By default everything is 0/false
-    bool rental;
-    bool isExpiration;
-    uint256 time; // To interpret as a duration or expiration date based on bool
-  }
-
-  //  Mapping tokenID to params for operation in progress.
-  mapping(uint256 => Operation) private _operation;
-
-  bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
+  bytes32 public constant BURN_OPERATOR_ROLE = keccak256("BURN_OPERATOR_ROLE");
 
   constructor() ERC721("Wallburners", "WBR") {
     _setupRole(DEFAULT_ADMIN_ROLE, msg.sender);
-    _setupRole(MINTER_ROLE, msg.sender);
+    _setupRole(BURN_OPERATOR_ROLE, msg.sender);
+    setApprovalForAll(address(this), true);
   }
 
   function _baseURI() internal view virtual override returns (string memory) {
-    return "https://wallburners.art/woamta/";
+    return "https://wallburners.art/burn/metadata/";
   }
 
   function _beforeTokenTransfer(
@@ -47,15 +35,22 @@ contract Wallburners is
       address to,
       uint256 tokenId
   ) internal virtual override(ERC721Enumerable, ERC721Pausable) {
+    require(_salePricePlusOne[tokenId] == 0, 'WBR: no transfer when on sale');
     super._beforeTokenTransfer(from, to, tokenId);
   }
 
   function mint() public returns (uint256) {
-    require(hasRole(MINTER_ROLE, msg.sender),
-            "WBR: must have minter role to mint");
+    require(hasRole(BURN_OPERATOR_ROLE, msg.sender),
+            "WBR: must have burn operator role to mint");
 
     uint256 tokenId = totalSupply() + 1;
     _mint(msg.sender, tokenId);
+    return tokenId;
+  }
+  //  Mints and make available for sale right away.
+  function mint(uint salePrice) public returns (uint256) {
+    uint256 tokenId = mint();
+    putOnSale(tokenId, salePrice);
     return tokenId;
   }
 
@@ -81,95 +76,32 @@ contract Wallburners is
   }
 
   function buy(uint256 tokenId) public payable {
-    require(_escrowedAmount[tokenId] == 0, "WBR: money already escrowed.");
-    require(!_operation[tokenId].active, "WBR: purchase or rental in progress");
-    _escrowedAmount[tokenId] = msg.value;
-    _operation[tokenId].active = true;
-    _operation[tokenId].rental = false;
-    _operation[tokenId].time = 0;
-    _otherParty[tokenId] = msg.sender;
-  }
+    require(_salePricePlusOne[tokenId] != 0, "WBR: token not for sale.");
+    uint256 amount = _salePricePlusOne[tokenId] - 1;
+    require(msg.value >= amount, "WBR: can only buy at displayed price");
+    address payable seller = payable(ownerOf(tokenId));
 
-  function _transfer(
-      address from,
-      address to,
-      uint256 tokenId
-  ) internal override {
-    if (_operation[tokenId].active) {
-      require(!_operation[tokenId].rental, "WBR: rental already in progress");
-    }
-    if (_escrowedAmount[tokenId] > 0) {
-      require(_otherParty[tokenId] == to,
-              "WBR: transfer to non-buyer. Refund before.");
-    }
-    _operation[tokenId].active = true;
-    _operation[tokenId].rental = false;
-    _operation[tokenId].time = 0;
-    _otherParty[tokenId] = from;
-    super._transfer(from, to, tokenId);
-  }
-
-  function confirmLockChange(uint256 tokenId) public {
-    require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender),
-            "WBR: only default admin can confirm lock change");
-    require(_operation[tokenId].active && !_operation[tokenId].rental,
-            "WBR: no purchase in progress");
-
-    _operation[tokenId].active = false;
-    _operation[tokenId].rental = false;
-
-    sendEscrowedAmountToOtherParty(tokenId);
-  }
-
-  function sendEscrowedAmountToOtherParty(uint256 tokenId) internal {
-    require(_otherParty[tokenId] != address(0),
-            "WBR: no other party to send to.");
-
-    uint256 amount = _escrowedAmount[tokenId];
-    address payable seller = payable(_otherParty[tokenId]);
-
-    _operation[tokenId].active = false;
-    _otherParty[tokenId] = address(0);
-    _escrowedAmount[tokenId] = 0;
-
+   // Not for sale anymore.
+    _salePricePlusOne[tokenId] = 0;
+    ERC721(this).transferFrom(seller, msg.sender, tokenId);
     if (amount > 0) {
       seller.transfer(amount);
     }
   }
 
-  function rent(uint256 tokenId, uint32 duration) public payable {
-    require(!_operation[tokenId].active, "WBR: rental or purchase in progress");
-    require(duration < 86400 * 30, "WBR: max rental duration is 30 days");
-    _operation[tokenId].active = true;
-    _operation[tokenId].rental = true;
-    _operation[tokenId].isExpiration = true;
-    _operation[tokenId].time = duration;
-    _escrowedAmount[tokenId] = msg.value;
-    _otherParty[tokenId] = msg.sender;
+  // Puts on sale. If already on sale will just change the price tag
+  function putOnSale(uint256 tokenId, uint256 salePrice) public payable {
+    require(msg.sender == ownerOf(tokenId)
+            || hasRole(BURN_OPERATOR_ROLE, msg.sender),
+            'WBR: only owner and burn operator can put on sale');
+    _salePricePlusOne[tokenId] = salePrice + 1;
   }
 
-  function startRental(uint256 tokenId) public payable {
-    require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender),
-            "WBR: only default admin can confirm access to rental");
-    require(_operation[tokenId].active && _operation[tokenId].rental,
-            "WBR: no rental in progress");
-
-    _operation[tokenId].isExpiration = false;
-    _operation[tokenId].time = block.timestamp + _operation[tokenId].time;
-  }
-
-  function closeRental(uint256 tokenId) public payable {
-    require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender),
-            "WBR: only default admin can confirm end of rental");
-    require(_operation[tokenId].active && _operation[tokenId].rental,
-            "WBR: no rental in progress");
-
-    _operation[tokenId].active = false;
-    _operation[tokenId].rental = false;
-    _operation[tokenId].isExpiration = false;
-    _operation[tokenId].time = 0;
-
-    sendEscrowedAmountToOtherParty(tokenId);
+  function stopSale(uint256 tokenId) public payable {
+    require(msg.sender == ownerOf(tokenId)
+            || hasRole(BURN_OPERATOR_ROLE, msg.sender),
+            'WBR: only owner and burn operator can stop a sale');
+    _salePricePlusOne[tokenId] = 0;
   }
 
 }

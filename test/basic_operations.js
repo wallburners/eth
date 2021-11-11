@@ -1,4 +1,8 @@
-const Wallburners = artifacts.require("Wallburners");
+const truffleAssert = require('truffle-assertions');
+
+const Wallburners = artifacts.require('Wallburners');
+
+const FIVE_ETH = web3.utils.toBN(web3.utils.toWei('5'));
 
 async function costInEth(txReceipt) {
   const gas = web3.utils.toBN(txReceipt.receipt.gasUsed);
@@ -8,55 +12,53 @@ async function costInEth(txReceipt) {
 
 async function showBalance(account, name) {
   let balance = web3.utils.toBN(await web3.eth.getBalance(account));
-  console.log((name ? name : account) + ' balance is : ' + balance);
+  console.log((name ? name : account) + ` balance is : ${balance}`);
 }
 
+async function mintForAccount0(accounts) {
+  const wb = await Wallburners.deployed();
+  const mintTx = await wb.mint();
+  const tokenId = mintTx.logs[0].args.tokenId.toNumber();
+  let owner = await wb.ownerOf(tokenId);
+  assert.equal(owner, accounts[0]);
+  return {wb: wb, tokenId: tokenId};
+}
 
-contract("Wallburners", async accounts => {
+contract('Wallburners', async accounts => {
 
-  it("should mint one item", async () => {
+  it('should mint one item', async () => {
     const wb = await Wallburners.deployed();
     const supplyBefore = await wb.totalSupply();
     const mintTx = await wb.mint();
     const supplyAfter = await wb.totalSupply();
     assert.equal(supplyAfter.toNumber(), supplyBefore.toNumber() + 1,
-	         "Token was not minted");
+	         'Token was not minted');
     const owner = await wb.ownerOf(supplyAfter);
-    assert.equal(owner, accounts[0], "Minted token not owned by minter.");
+    assert.equal(owner, accounts[0], 'Minted token not owned by minter.');
   });
 
-  it("A normal transfer should work", async () => {
+  it('A normal transfer should work', async () => {
     const wb = await Wallburners.deployed();
-    const mintTx = await wb.mint();
+    let price = FIVE_ETH;
+    const mintTx = await wb.mint(price);
     const tokenId = mintTx.logs[0].args.tokenId.toNumber();
     let owner = await wb.ownerOf(tokenId);
     assert.equal(owner, accounts[0]);
     let balanceSeller = web3.utils.toBN(await web3.eth.getBalance(accounts[0]));
     let balanceBuyer = web3.utils.toBN(await web3.eth.getBalance(accounts[1]));
-    let price = web3.utils.toBN(web3.utils.toWei('5'));
-    let val = price.add(web3.utils.toWei(web3.utils.toBN('0'), 'wei'));
-
     const buyTx = await wb.buy(tokenId, {from: accounts[1], value : price});
     let cost = await costInEth(buyTx);
     balanceBuyer = web3.utils.toBN(balanceBuyer).sub(cost);
 
-    const xferATx = await wb.transferFrom(accounts[0], accounts[1], tokenId);
-    cost = await costInEth(xferATx);
-    balanceSeller = web3.utils.toBN(balanceSeller).sub(cost);
-
     owner = await wb.ownerOf(tokenId);
     assert.equal(owner, accounts[1]);
-
-    const confTx = await wb.confirmLockChange(tokenId, {from: accounts[0]});
-    cost = await costInEth(confTx);
-    balanceSeller = web3.utils.toBN(balanceSeller).sub(cost);
 
     let balanceAfterBuyer = await web3.eth.getBalance(accounts[1]);
     let balanceAfterSeller = await web3.eth.getBalance(accounts[0]);
     assert.equal(balanceSeller.add(price).toString(), balanceAfterSeller,
-                 "Unexpected balance for seller");
-    assert.equal(balanceBuyer.sub(val).toString(), balanceAfterBuyer,
-                 "Unexpected balance for buyer");
+                 'Unexpected balance for seller');
+    assert.equal(balanceBuyer.sub(price).toString(), balanceAfterBuyer,
+                 'Unexpected balance for buyer');
     // Now it's safe to initiate another transfer
     const xferBTx = await wb.transferFrom(accounts[1], accounts[2], tokenId,
                                           {from: accounts[1]});
@@ -64,18 +66,48 @@ contract("Wallburners", async accounts => {
     assert.equal(owner, accounts[2]);
   });
 
-  it("A transfer on opensea with a nice guy should work", async () => {
-    const wb = await Wallburners.deployed();
-    const mintTx = await wb.mint();
-    const tokenId = mintTx.logs[0].args.tokenId.toNumber();
-    const xferATx = await wb.transferFrom(accounts[0], accounts[1], tokenId);
-    owner = await wb.ownerOf(tokenId);
-    assert.equal(owner, accounts[1]);
-    const confTx = await wb.confirmLockChange(tokenId, {from: accounts[0]});
-    // Now it's safe to initiate another transfer
-    const xferBTx = await wb.transferFrom(accounts[1], accounts[2], tokenId,
-                                          {from: accounts[1]});
+  it('Cannot transfer what you do not own', async () => {
+    const { wb, tokenId } = await mintForAccount0(accounts);
+    truffleAssert.reverts(wb.transferFrom(accounts[0], accounts[2], tokenId,
+                                          {from: accounts[1]}));
+    let owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, accounts[0]);
+  });
+
+  it('Cannot transfer when on sale', async () => {
+    const { wb, tokenId } = await mintForAccount0(accounts);
+    await wb.putOnSale(tokenId, FIVE_ETH);
+    truffleAssert.reverts(wb.transferFrom(accounts[0], accounts[2], tokenId));
+    let owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, accounts[0]);
+    await wb.stopSale(tokenId);
+    await wb.transferFrom(accounts[0], accounts[2], tokenId);
     owner = await wb.ownerOf(tokenId);
     assert.equal(owner, accounts[2]);
   });
+
+  it('can buy for free (only pay gas)', async () => {
+    const wb = await Wallburners.deployed();
+    let price = FIVE_ETH;
+    const mintTx = await wb.mint(0);
+    const tokenId = mintTx.logs[0].args.tokenId.toNumber();
+    let balanceSeller = web3.utils.toBN(await web3.eth.getBalance(accounts[0]));
+    let balanceBuyer = web3.utils.toBN(await web3.eth.getBalance(accounts[1]));
+    const buyTx = await wb.buy(tokenId, {from: accounts[1], value : 0});
+    let cost = await costInEth(buyTx);
+    balanceBuyer = web3.utils.toBN(balanceBuyer).sub(cost);
+    owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, accounts[1]);
+  });
+
+  it('Only owner and operator can put on sale', async () => {
+    const { wb, tokenId } = await mintForAccount0(accounts);
+    await wb.transferFrom(accounts[0], accounts[2], tokenId);
+    owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, accounts[2]);
+    await wb.putOnSale(tokenId, FIVE_ETH);
+    truffleAssert.reverts(wb.putOnSale(tokenId, FIVE_ETH, {from: accounts[1]}));
+    await wb.putOnSale(tokenId, 0, {from: accounts[2]});
+  });
+
 });
