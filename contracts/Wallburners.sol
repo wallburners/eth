@@ -18,6 +18,9 @@ contract Wallburners is
   // (only have to pay gas) and a value of 0 means it's not for sale.
   mapping(uint256 => uint256) private _salePricePlusOne;
 
+  event OnSale(uint256 indexed tokenId, uint256 indexed salePrice);
+  event StopSale(uint256 indexed tokenId);
+
   bytes32 public constant BURN_OPERATOR_ROLE = keccak256("BURN_OPERATOR_ROLE");
 
   constructor() ERC721("Wallburners", "WBR") {
@@ -95,6 +98,7 @@ contract Wallburners is
             || hasRole(BURN_OPERATOR_ROLE, msg.sender),
             'WBR: only owner and burn operator can put on sale');
     _salePricePlusOne[tokenId] = salePrice + 1;
+    emit OnSale(tokenId, salePrice);
   }
 
   function stopSale(uint256 tokenId) public payable {
@@ -102,6 +106,7 @@ contract Wallburners is
             || hasRole(BURN_OPERATOR_ROLE, msg.sender),
             'WBR: only owner and burn operator can stop a sale');
     _salePricePlusOne[tokenId] = 0;
+    emit StopSale(tokenId);
   }
 
 }

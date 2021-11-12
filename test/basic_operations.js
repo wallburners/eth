@@ -37,7 +37,18 @@ contract('Wallburners', async accounts => {
     assert.equal(owner, accounts[0], 'Minted token not owned by minter.');
   });
 
-  it('A normal transfer should work', async () => {
+  it('mint with price puts on sale', async () => {
+    const wb = await Wallburners.deployed();
+    let price = FIVE_ETH;
+    const mintTx = await wb.mint(price);
+    const tokenId = mintTx.logs[0].args.tokenId.toNumber();
+    truffleAssert.eventEmitted(mintTx, 'OnSale', (ev) => {
+      return ev.tokenId == tokenId && price.eq(ev.salePrice);
+    });
+  });
+
+
+  it('a normal transfer should work', async () => {
     const wb = await Wallburners.deployed();
     let price = FIVE_ETH;
     const mintTx = await wb.mint(price);
@@ -66,7 +77,7 @@ contract('Wallburners', async accounts => {
     assert.equal(owner, accounts[2]);
   });
 
-  it('Cannot transfer what you do not own', async () => {
+  it('cannot transfer what you do not own', async () => {
     const { wb, tokenId } = await mintForAccount0(accounts);
     truffleAssert.reverts(wb.transferFrom(accounts[0], accounts[2], tokenId,
                                           {from: accounts[1]}));
@@ -74,13 +85,16 @@ contract('Wallburners', async accounts => {
     assert.equal(owner, accounts[0]);
   });
 
-  it('Cannot transfer when on sale', async () => {
+  it('cannot transfer when on sale', async () => {
     const { wb, tokenId } = await mintForAccount0(accounts);
     await wb.putOnSale(tokenId, FIVE_ETH);
     truffleAssert.reverts(wb.transferFrom(accounts[0], accounts[2], tokenId));
     let owner = await wb.ownerOf(tokenId);
     assert.equal(owner, accounts[0]);
-    await wb.stopSale(tokenId);
+    const stopSaleTx = await wb.stopSale(tokenId);
+    truffleAssert.eventEmitted(stopSaleTx, 'StopSale', (ev) => {
+      return ev.tokenId == tokenId;
+    });
     await wb.transferFrom(accounts[0], accounts[2], tokenId);
     owner = await wb.ownerOf(tokenId);
     assert.equal(owner, accounts[2]);
@@ -100,7 +114,7 @@ contract('Wallburners', async accounts => {
     assert.equal(owner, accounts[1]);
   });
 
-  it('Only owner and operator can put on sale', async () => {
+  it('only owner and operator can put on sale', async () => {
     const { wb, tokenId } = await mintForAccount0(accounts);
     await wb.transferFrom(accounts[0], accounts[2], tokenId);
     owner = await wb.ownerOf(tokenId);
