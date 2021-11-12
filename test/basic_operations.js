@@ -108,6 +108,9 @@ contract('Wallburners', async accounts => {
     let balanceSeller = web3.utils.toBN(await web3.eth.getBalance(accounts[0]));
     let balanceBuyer = web3.utils.toBN(await web3.eth.getBalance(accounts[1]));
     const buyTx = await wb.buy(tokenId, {from: accounts[1], value : 0});
+    truffleAssert.eventEmitted(buyTx, 'StopSale', (ev) => {
+      return ev.tokenId == tokenId;
+    });
     let cost = await costInEth(buyTx);
     balanceBuyer = web3.utils.toBN(balanceBuyer).sub(cost);
     owner = await wb.ownerOf(tokenId);

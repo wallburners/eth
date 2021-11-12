@@ -84,8 +84,8 @@ contract Wallburners is
     require(msg.value >= amount, "WBR: can only buy at displayed price");
     address payable seller = payable(ownerOf(tokenId));
 
-   // Not for sale anymore.
-    _salePricePlusOne[tokenId] = 0;
+    // Not for sale anymore.
+    _stopSale(tokenId);
     ERC721(this).transferFrom(seller, msg.sender, tokenId);
     if (amount > 0) {
       seller.transfer(amount);
@@ -105,6 +105,10 @@ contract Wallburners is
     require(msg.sender == ownerOf(tokenId)
             || hasRole(BURN_OPERATOR_ROLE, msg.sender),
             'WBR: only owner and burn operator can stop a sale');
+    _stopSale(tokenId);
+  }
+
+  function _stopSale(uint256 tokenId) private {
     _salePricePlusOne[tokenId] = 0;
     emit StopSale(tokenId);
   }
