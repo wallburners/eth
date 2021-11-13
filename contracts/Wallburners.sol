@@ -18,6 +18,7 @@ contract Wallburners is
   // (only have to pay gas) and a value of 0 means it's not for sale.
   mapping(uint256 => uint256) private _salePricePlusOne;
 
+  event Mint(uint256 indexed tokenId, uint32 indexed editionId, uint16 rank);
   event OnSale(uint256 indexed tokenId, uint256 indexed salePrice);
   event StopSale(uint256 indexed tokenId);
 
@@ -42,17 +43,22 @@ contract Wallburners is
     super._beforeTokenTransfer(from, to, tokenId);
   }
 
-  function mint() public returns (uint256) {
+  function mint(uint32 editionId, uint16 rank) public returns (uint256) {
     require(hasRole(BURN_OPERATOR_ROLE, msg.sender),
             "WBR: must have burn operator role to mint");
 
     uint256 tokenId = totalSupply() + 1;
+    emit Mint(tokenId, editionId, rank);
     _mint(msg.sender, tokenId);
     return tokenId;
   }
   //  Mints and make available for sale right away.
-  function mint(uint salePrice) public returns (uint256) {
-    uint256 tokenId = mint();
+  function mint(
+      uint32 editionId,
+      uint16 rank,
+      uint256 salePrice
+  ) public returns (uint256) {
+    uint256 tokenId = mint(editionId, rank);
     putOnSale(tokenId, salePrice);
     return tokenId;
   }

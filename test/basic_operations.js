@@ -17,7 +17,7 @@ async function showBalance(account, name) {
 
 async function mintForAccount0(accounts) {
   const wb = await Wallburners.deployed();
-  const mintTx = await wb.mint();
+  const mintTx = await wb.mint(2, 2);
   const tokenId = mintTx.logs[0].args.tokenId.toNumber();
   let owner = await wb.ownerOf(tokenId);
   assert.equal(owner, accounts[0]);
@@ -29,7 +29,11 @@ contract('Wallburners', async accounts => {
   it('should mint one item', async () => {
     const wb = await Wallburners.deployed();
     const supplyBefore = await wb.totalSupply();
-    const mintTx = await wb.mint();
+    const mintTx = await wb.mint(2, 3);
+    const tokenId = mintTx.logs[0].args.tokenId.toNumber();
+    truffleAssert.eventEmitted(mintTx, 'Mint', (ev) => {
+      return ev.tokenId == tokenId && ev.editionId == 2 && ev.rank == 3;
+    });
     const supplyAfter = await wb.totalSupply();
     assert.equal(supplyAfter.toNumber(), supplyBefore.toNumber() + 1,
 	         'Token was not minted');
@@ -40,7 +44,7 @@ contract('Wallburners', async accounts => {
   it('mint with price puts on sale', async () => {
     const wb = await Wallburners.deployed();
     let price = FIVE_ETH;
-    const mintTx = await wb.mint(price);
+    const mintTx = await wb.mint(2, 4, price);
     const tokenId = mintTx.logs[0].args.tokenId.toNumber();
     truffleAssert.eventEmitted(mintTx, 'OnSale', (ev) => {
       return ev.tokenId == tokenId && price.eq(ev.salePrice);
@@ -51,7 +55,7 @@ contract('Wallburners', async accounts => {
   it('a normal transfer should work', async () => {
     const wb = await Wallburners.deployed();
     let price = FIVE_ETH;
-    const mintTx = await wb.mint(price);
+    const mintTx = await wb.mint(2, 5, price);
     const tokenId = mintTx.logs[0].args.tokenId.toNumber();
     let owner = await wb.ownerOf(tokenId);
     assert.equal(owner, accounts[0]);
@@ -103,7 +107,7 @@ contract('Wallburners', async accounts => {
   it('can buy for free (only pay gas)', async () => {
     const wb = await Wallburners.deployed();
     let price = FIVE_ETH;
-    const mintTx = await wb.mint(0);
+    const mintTx = await wb.mint(2, 6, 0);
     const tokenId = mintTx.logs[0].args.tokenId.toNumber();
     let balanceSeller = web3.utils.toBN(await web3.eth.getBalance(accounts[0]));
     let balanceBuyer = web3.utils.toBN(await web3.eth.getBalance(accounts[1]));

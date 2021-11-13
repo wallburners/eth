@@ -9,6 +9,6 @@ module.exports = async function (deployer) {
   await deployer.deploy(ExtMarketplace, Wallburners.address);
   // Mint first NFT for tests.
   const wb = await Wallburners.deployed();
-  wb.mint();
+  wb.mint(1, 1);
   fs.writeFileSync('wb.addr', Wallburners.address);
 };
