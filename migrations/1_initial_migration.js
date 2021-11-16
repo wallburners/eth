@@ -10,5 +10,5 @@ module.exports = async function (deployer) {
   // Mint first NFT for tests.
   const wb = await Wallburners.deployed();
   wb.mint(1, 1);
-  fs.writeFileSync('wb.addr', Wallburners.address);
+  fs.writeFileSync('/var/share/wb.addr', Wallburners.address);
 };
