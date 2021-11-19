@@ -92,29 +92,6 @@ contract Wallburners is
     return super.supportsInterface(interfaceId);
   }
 
-  function domainHash(
-    uint256 tokenId,
-    uint256 price,
-    uint256 deadline
-  ) public view returns (bytes32) {
-    bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(
-      keccak256("SP(uint256 tokenId,uint256 price,uint256 deadline)"),
-      tokenId,
-      price,
-      deadline
-    )));
-    return digest;
-    //return _domainSeparatorV4();
-    //return keccak256(abi.encode(block.chainid));
-    //return keccak256(abi.encode(
-      //keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-      //keccak256("Wallburners"),
-      //keccak256("1"),
-      //block.chainid,
-      //address(this)
-    //));
-  }
-
   function buyAtPrice(
     uint256 tokenId,
     uint256 price,
