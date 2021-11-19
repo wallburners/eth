@@ -85,7 +85,7 @@ async function signPriceWithAccount(account, tokenId, price, deadline) {
   } else if (v === '01') {
     openZeppelinSig = signature.slice(0, 128 + 2) + '1c';
   }
-  return [ hashTypedDataV4, signature, openZeppelinSig ];
+  return {hash: hashTypedDataV4, web3Sig: signature, openZig: openZeppelinSig};
 }
 
 contract('Wallburners', async accounts => {
@@ -111,36 +111,38 @@ contract('Wallburners', async accounts => {
     assert.equal(owner, burnOperator, 'Minted token not owned by minter.');
   });
 
-  it('mint with price puts on sale', async () => {
-    const wb = await Wallburners.deployed();
-    let price = FIVE_ETH;
-    const mintTx = await wb.mint(editionId, rank++, price);
-    const tokenId = tokenFromTx(mintTx);
-    truffleAssert.eventEmitted(mintTx, 'OnSale', (ev) => {
-      return ev.tokenId == tokenId && price.eq(ev.salePrice);
-    });
-  });
-
-
-  it('a normal transfer should work', async () => {
+  it('a normal purchase should work', async () => {
     const wb = await Wallburners.deployed();
     const a = await accountByRole(accounts);
-    let price = FIVE_ETH;
-    const mintTx = await wb.mint(editionId, rank++, price);
+    const price = FIVE_ETH;
+    const mintTx = await wb.mint(editionId, rank++);
     const tokenId = tokenFromTx(mintTx);
     let owner = await wb.ownerOf(tokenId);
     assert.equal(owner, a.contractOwner);
-    let balanceSeller = await getBalance(owner);
+    const balanceSeller = await getBalance(owner);
     let balanceBuyer = await getBalance(a.buyer);
-    const buyTx = await wb.buy(tokenId, {from: a.buyer, value : price});
-    let cost = await costInEth(buyTx);
+    const deadline = Date.now() + 600 * 1000;
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
+      a.burnOperator,
+      tokenId,
+      price,
+      deadline
+    );
+    const buyTx = await wb.buyAtPrice(
+      tokenId,
+      price,
+      deadline,
+      openZig,
+      {from: a.buyer, value : price}
+    );
+    const cost = await costInEth(buyTx);
     balanceBuyer = web3.utils.toBN(balanceBuyer).sub(cost);
 
     owner = await wb.ownerOf(tokenId);
     assert.equal(owner, a.buyer);
 
-    let balanceAfterBuyer = await getBalance(a.buyer);
-    let balanceAfterSeller = await web3.eth.getBalance(a.contractOwner);
+    const balanceAfterBuyer = await getBalance(a.buyer);
+    const balanceAfterSeller = await web3.eth.getBalance(a.contractOwner);
     assert.equal(balanceSeller.add(price).toString(), balanceAfterSeller,
                  'Unexpected balance for seller');
     assert.equal(balanceBuyer.sub(price).toString(), balanceAfterBuyer,
@@ -151,6 +153,33 @@ contract('Wallburners', async accounts => {
     owner = await wb.ownerOf(tokenId);
     assert.equal(owner, a.luckyGuy);
   });
+
+  it('seller can put on sale buyer can buy', async () => {
+    const wb = await Wallburners.deployed();
+    const a = await accountByRole(accounts);
+    const price = FIVE_ETH;
+    const mintTx = await wb.mint(editionId, rank++);
+    const tokenId = tokenFromTx(mintTx);
+    await wb.safeTransferFrom(a.contractOwner, a.seller, tokenId);
+    let owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, a.seller);
+    const deadline = Date.now() + 600 * 1000;
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
+      a.seller,
+      tokenId,
+      price,
+      deadline
+    );
+    const buyTx = await wb.buyAtPrice(
+      tokenId,
+      price,
+      deadline,
+      openZig,
+      {from: a.buyer, value : price}
+    );
+    owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, a.buyer);
+  })
 
   it('cannot transfer what you do not own', async () => {
     const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
@@ -165,35 +194,53 @@ contract('Wallburners', async accounts => {
     assert.equal(owner, aByRole.contractOwner);
   });
 
-  it('cannot transfer when on sale', async () => {
+  it('a sale token from previous owner is not valid', async () => {
+    const deadline = Date.now() + 600 * 1000;
     const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
-    await wb.putOnSale(tokenId, FIVE_ETH);
-    truffleAssert.reverts(wb.transferFrom(
-      aByRole.contractOwner,
+    await wb.safeTransferFrom(aByRole.contractOwner, aByRole.seller, tokenId);
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
+      aByRole.seller,
+      tokenId,
+      FIVE_ETH,
+      deadline
+    );
+    await wb.safeTransferFrom(
+      aByRole.seller,
       aByRole.luckyGuy,
-      tokenId
+      tokenId,
+      {from: aByRole.seller}
+    );
+    truffleAssert.reverts(wb.buyAtPrice(
+      tokenId,
+      FIVE_ETH,
+      deadline,
+      openZig,
+      {from: aByRole.buyer, value : FIVE_ETH}
     ));
-    let owner = await wb.ownerOf(tokenId);
-    assert.equal(owner, aByRole.contractOwner);
-    const stopSaleTx = await wb.stopSale(tokenId);
-    truffleAssert.eventEmitted(stopSaleTx, 'StopSale', (ev) => {
-      return ev.tokenId == tokenId;
-    });
-    await wb.transferFrom( aByRole.contractOwner, aByRole.luckyGuy, tokenId);
-    owner = await wb.ownerOf(tokenId);
+    const owner = await wb.ownerOf(tokenId);
     assert.equal(owner, aByRole.luckyGuy);
   });
 
   it('can buy for free (only pay gas)', async () => {
     const wb = await Wallburners.deployed();
     const a = await accountByRole(accounts);
-    const mintTx = await wb.mint(editionId, rank++, 0);
+    const mintTx = await wb.mint(editionId, rank++);
     const tokenId = tokenFromTx(mintTx);
     let balanceBuyer = await getBalance(a.buyer);
-    const buyTx = await wb.buy(tokenId, {from: a.buyer, value : 0});
-    truffleAssert.eventEmitted(buyTx, 'StopSale', (ev) => {
-      return ev.tokenId == tokenId;
-    });
+    const deadline = Date.now() + 600 * 1000;
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
+      a.burnOperator,
+      tokenId,
+      FIVE_ETH,
+      deadline
+    );
+    const buyTx = await wb.buyAtPrice(
+      tokenId,
+      FIVE_ETH,
+      deadline,
+      openZig,
+      {from: a.buyer, value : 0}
+    );
     const cost = await costInEth(buyTx);
     balanceBuyer = web3.utils.toBN(balanceBuyer).sub(cost);
     owner = await wb.ownerOf(tokenId);
@@ -202,27 +249,13 @@ contract('Wallburners', async accounts => {
     assert.equal(balanceBuyer.toString(), newBalanceBuyer.toString());
   });
 
-  it('only owner and operator can put on sale', async () => {
-    const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
-    await wb.transferFrom(aByRole.contractOwner, aByRole.luckyGuy, tokenId);
-    owner = await wb.ownerOf(tokenId);
-    assert.equal(owner, aByRole.luckyGuy);
-    await wb.putOnSale(tokenId, FIVE_ETH, {from: aByRole.burnOperator});
-    truffleAssert.reverts(wb.putOnSale(
-      tokenId,
-      FIVE_ETH,
-      {from: aByRole.buyer}
-    ));
-    await wb.putOnSale(tokenId, 0, {from: owner});
-  });
-
   it('can buy a non-minted item', async () => {
     const wb = await Wallburners.deployed();
     const a = await accountByRole(accounts);
     const tokenId = editionId * 2 ** 32 + rank++;
     const price = FIVE_ETH;
     const deadline = Date.now() + 600 * 1000;
-    const [hash, web3Sig, openZig] = await signPriceWithAccount(
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
       a.burnOperator,
       tokenId,
       price,
