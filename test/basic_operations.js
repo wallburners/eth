@@ -51,7 +51,7 @@ async function mintForContractOwner(accounts) {
   return {wb: wb, tokenId: tokenId, aByRole: a};
 }
 
-async function signPriceWithAccount(account, tokenId, price, deadline) {
+async function signPriceWithAccount(account, tokenId, price, owner, deadline) {
   const chainId = await web3.eth.getChainId();
   const hashedName = web3.utils.soliditySha3('Wallburners');
   const hashedVersion = web3.utils.soliditySha3({t: 'string', v: '1'});
@@ -65,11 +65,12 @@ async function signPriceWithAccount(account, tokenId, price, deadline) {
     {t: 'uint256', v: chainId},
     {t: 'bytes32', v: web3.utils.padLeft(Wallburners.address, 64)},
   );
-  typeHash = web3.utils.soliditySha3("SP(uint256 tokenId,uint256 price,uint256 deadline)");
+  typeHash = web3.utils.soliditySha3("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)");
   const structHash = web3.utils.soliditySha3(
     {t: 'bytes32', v: typeHash},
     {t: 'uint256', v: tokenId},
     {t: 'uint256', v: price},
+    {t: 'bytes32', v: web3.utils.padLeft(owner, 64)},
     {t: 'uint256', v: deadline},
   );
   const hashTypedDataV4 = web3.utils.soliditySha3(
@@ -126,11 +127,13 @@ contract('Wallburners', async accounts => {
       a.burnOperator,
       tokenId,
       price,
+      owner,
       deadline
     );
     const buyTx = await wb.buyAtPrice(
       tokenId,
       price,
+      owner,
       deadline,
       openZig,
       {from: a.buyer, value : price}
@@ -168,11 +171,13 @@ contract('Wallburners', async accounts => {
       a.seller,
       tokenId,
       price,
+      owner,
       deadline
     );
     const buyTx = await wb.buyAtPrice(
       tokenId,
       price,
+      owner,
       deadline,
       openZig,
       {from: a.buyer, value : price}
@@ -202,6 +207,7 @@ contract('Wallburners', async accounts => {
       aByRole.seller,
       tokenId,
       FIVE_ETH,
+      aByRole.seller,
       deadline
     );
     await wb.safeTransferFrom(
@@ -213,6 +219,36 @@ contract('Wallburners', async accounts => {
     truffleAssert.reverts(wb.buyAtPrice(
       tokenId,
       FIVE_ETH,
+      aByRole.seller,
+      deadline,
+      openZig,
+      {from: aByRole.buyer, value : FIVE_ETH}
+    ));
+    const owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, aByRole.luckyGuy);
+  });
+
+  it('a sale token from operator becomes invalid on transfer', async () => {
+    const deadline = Date.now() + 600 * 1000;
+    const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
+    await wb.safeTransferFrom(aByRole.contractOwner, aByRole.seller, tokenId);
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
+      aByRole.burnOperator,
+      tokenId,
+      FIVE_ETH,
+      aByRole.seller,
+      deadline
+    );
+    await wb.safeTransferFrom(
+      aByRole.seller,
+      aByRole.luckyGuy,
+      tokenId,
+      {from: aByRole.seller}
+    );
+    truffleAssert.reverts(wb.buyAtPrice(
+      tokenId,
+      FIVE_ETH,
+      aByRole.seller,
       deadline,
       openZig,
       {from: aByRole.buyer, value : FIVE_ETH}
@@ -232,11 +268,13 @@ contract('Wallburners', async accounts => {
       a.burnOperator,
       tokenId,
       FIVE_ETH,
+      a.contractOwner,
       deadline
     );
     const buyTx = await wb.buyAtPrice(
       tokenId,
       FIVE_ETH,
+      a.contractOwner,
       deadline,
       openZig,
       {from: a.buyer, value : 0}
@@ -259,6 +297,7 @@ contract('Wallburners', async accounts => {
       a.burnOperator,
       tokenId,
       price,
+      a.burnOperator,
       deadline
     );
     const recoveredAcct = web3.eth.accounts.recover(hash, web3Sig);
@@ -266,6 +305,7 @@ contract('Wallburners', async accounts => {
     const buyTx = await wb.buyAtPrice(
       tokenId,
       price,
+      a.burnOperator,
       deadline,
       openZig,
       {from: a.buyer, value: price}

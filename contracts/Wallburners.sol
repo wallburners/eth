@@ -54,13 +54,15 @@ contract Wallburners is
   function buyAtPrice(
     uint256 tokenId,
     uint256 price,
+    address owner,
     uint256 deadline,
     bytes memory signature
   ) public payable {
     bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(
-      keccak256("SP(uint256 tokenId,uint256 price,uint256 deadline)"),
+      keccak256("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)"),
       tokenId,
       price,
+      owner,
       deadline
     )));
     address signer = ECDSA.recover(
@@ -68,11 +70,18 @@ contract Wallburners is
       signature
     );
 
-    require(
-      hasRole(BURN_OPERATOR_ROLE, signer)
-      || ( _exists(tokenId) && signer == ownerOf(tokenId) ),
-      "WBR: price signer must be owner of burn operator"
-    );
+    if (_exists(tokenId)) {
+      require(owner == ownerOf(tokenId), "WBR: invalid token  - owner changed");
+      require(
+        hasRole(BURN_OPERATOR_ROLE, signer) || signer == owner,
+        "WBR: price signer must be owner or burn operator"
+      );
+    } else {
+      require(
+        hasRole(BURN_OPERATOR_ROLE, signer),
+        "WBR: price signer must be owner of burn operator"
+      );
+    }
     require(signer != address(0), "WBR: invalid price signature");
     require(block.timestamp < deadline, "WBR: price signature expired");
 
