@@ -3,6 +3,7 @@ const truffleAssert = require('truffle-assertions');
 const Wallburners = artifacts.require('Wallburners');
 
 const FIVE_ETH = web3.utils.toBN(web3.utils.toWei('5'));
+const FOUR_ETH = web3.utils.toBN(web3.utils.toWei('4'));
 const ZERO_ETH = web3.utils.toBN('0');
 
 async function costInEth(txReceipt) {
@@ -189,7 +190,7 @@ contract('Wallburners', async accounts => {
   it('cannot transfer what you do not own', async () => {
     const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
 
-    truffleAssert.reverts(wb.transferFrom(
+    await truffleAssert.reverts(wb.transferFrom(
       aByRole.contractOwner,
       aByRole.luckyGuy,
       tokenId,
@@ -216,7 +217,7 @@ contract('Wallburners', async accounts => {
       tokenId,
       {from: aByRole.seller}
     );
-    truffleAssert.reverts(wb.buyAtPrice(
+    await truffleAssert.reverts(wb.buyAtPrice(
       tokenId,
       FIVE_ETH,
       aByRole.seller,
@@ -245,7 +246,7 @@ contract('Wallburners', async accounts => {
       tokenId,
       {from: aByRole.seller}
     );
-    truffleAssert.reverts(wb.buyAtPrice(
+    await truffleAssert.reverts(wb.buyAtPrice(
       tokenId,
       FIVE_ETH,
       aByRole.seller,
@@ -267,13 +268,13 @@ contract('Wallburners', async accounts => {
     const {hash, web3Sig, openZig} = await signPriceWithAccount(
       a.burnOperator,
       tokenId,
-      FIVE_ETH,
+      ZERO_ETH,
       a.contractOwner,
       deadline
     );
     const buyTx = await wb.buyAtPrice(
       tokenId,
-      FIVE_ETH,
+      ZERO_ETH,
       a.contractOwner,
       deadline,
       openZig,
@@ -312,6 +313,30 @@ contract('Wallburners', async accounts => {
     );
     const owner = await wb.ownerOf(tokenId);
     assert.equal(owner, a.buyer);
+  });
+
+  it('cannot buy under price', async () => {
+    const deadline = Date.now() + 600 * 1000;
+    const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
+    await wb.safeTransferFrom(aByRole.contractOwner, aByRole.seller, tokenId);
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
+      aByRole.burnOperator,
+      tokenId,
+      FIVE_ETH,
+      aByRole.seller,
+      deadline
+    );
+    await truffleAssert.reverts(
+      wb.buyAtPrice(
+      tokenId,
+      FIVE_ETH,
+      aByRole.seller,
+      deadline,
+      openZig,
+      {from: aByRole.buyer, value : FOUR_ETH}
+    ));
+    const owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, aByRole.seller);
   });
 
 });

@@ -84,6 +84,7 @@ contract Wallburners is
     }
     require(signer != address(0), "WBR: invalid price signature");
     require(block.timestamp < deadline, "WBR: price signature expired");
+    require(msg.value == price, "WBR: did not send expected price");
 
     address payable seller;
     if (_exists(tokenId)) {
