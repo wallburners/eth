@@ -15,13 +15,53 @@ async function showBalance(account, name) {
   console.log((name ? name : account) + ` balance is : ${balance}`);
 }
 
+const editionId = 2;
+let rank = 1;
+
 async function mintForAccount0(accounts) {
   const wb = await Wallburners.deployed();
-  const mintTx = await wb.mint(2, 2);
+  const mintTx = await wb.mint(editionId, rank++);
   const tokenId = mintTx.logs[0].args.tokenId.toNumber();
   let owner = await wb.ownerOf(tokenId);
   assert.equal(owner, accounts[0]);
   return {wb: wb, tokenId: tokenId};
+}
+
+async function signPriceWithAccount(account, tokenId, price, deadline) {
+  const chainId = await web3.eth.getChainId();
+  const hashedName = web3.utils.soliditySha3('Wallburners');
+  const hashedVersion = web3.utils.soliditySha3({t: 'string', v: '1'});
+  let typeHash = web3.utils.soliditySha3(
+    "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
+  );
+  const domainHash = web3.utils.soliditySha3(
+    {t: 'bytes32', v: typeHash},
+    {t: 'bytes32', v: hashedName},
+    {t: 'bytes32', v: hashedVersion},
+    {t: 'uint256', v: chainId},
+    {t: 'bytes32', v: web3.utils.padLeft(Wallburners.address, 64)},
+  );
+  typeHash = web3.utils.soliditySha3("SP(uint256 tokenId,uint256 price,uint256 deadline)");
+  const structHash = web3.utils.soliditySha3(
+    {t: 'bytes32', v: typeHash},
+    {t: 'uint256', v: tokenId},
+    {t: 'uint256', v: price},
+    {t: 'uint256', v: deadline},
+  );
+  const hashTypedDataV4 = web3.utils.soliditySha3(
+    {t: 'bytes', v: '0x1901'},
+    {t: 'bytes32', v: domainHash},
+    {t: 'bytes32', v: structHash},
+  );
+  const signature = await web3.eth.sign(hashTypedDataV4, account);
+  const v = signature.slice(128+2, 130+2);
+  let openZeppelinSig = signature;
+  if (v === '00') {
+    openZeppelinSig = signature.slice(0, 128 + 2) + '1b';
+  } else if (v === '01') {
+    openZeppelinSig = signature.slice(0, 128 + 2) + '1c';
+  }
+  return [ hashTypedDataV4, signature, openZeppelinSig ];
 }
 
 contract('Wallburners', async accounts => {
@@ -29,22 +69,23 @@ contract('Wallburners', async accounts => {
   it('should mint one item', async () => {
     const wb = await Wallburners.deployed();
     const supplyBefore = await wb.totalSupply();
-    const mintTx = await wb.mint(2, 3);
+    const mintTx = await wb.mint(editionId, rank++);
     const tokenId = mintTx.logs[0].args.tokenId.toNumber();
     truffleAssert.eventEmitted(mintTx, 'Mint', (ev) => {
-      return ev.tokenId == tokenId && ev.editionId == 2 && ev.rank == 3;
+      return ev.tokenId == tokenId
+        && ev.editionId == editionId && ev.rank == rank - 1;
     });
     const supplyAfter = await wb.totalSupply();
     assert.equal(supplyAfter.toNumber(), supplyBefore.toNumber() + 1,
 	         'Token was not minted');
-    const owner = await wb.ownerOf(supplyAfter);
+    const owner = await wb.ownerOf(tokenId);
     assert.equal(owner, accounts[0], 'Minted token not owned by minter.');
   });
 
   it('mint with price puts on sale', async () => {
     const wb = await Wallburners.deployed();
     let price = FIVE_ETH;
-    const mintTx = await wb.mint(2, 4, price);
+    const mintTx = await wb.mint(editionId, rank++, price);
     const tokenId = mintTx.logs[0].args.tokenId.toNumber();
     truffleAssert.eventEmitted(mintTx, 'OnSale', (ev) => {
       return ev.tokenId == tokenId && price.eq(ev.salePrice);
@@ -55,7 +96,7 @@ contract('Wallburners', async accounts => {
   it('a normal transfer should work', async () => {
     const wb = await Wallburners.deployed();
     let price = FIVE_ETH;
-    const mintTx = await wb.mint(2, 5, price);
+    const mintTx = await wb.mint(editionId, rank++, price);
     const tokenId = mintTx.logs[0].args.tokenId.toNumber();
     let owner = await wb.ownerOf(tokenId);
     assert.equal(owner, accounts[0]);
@@ -107,7 +148,7 @@ contract('Wallburners', async accounts => {
   it('can buy for free (only pay gas)', async () => {
     const wb = await Wallburners.deployed();
     let price = FIVE_ETH;
-    const mintTx = await wb.mint(2, 6, 0);
+    const mintTx = await wb.mint(editionId, rank++, 0);
     const tokenId = mintTx.logs[0].args.tokenId.toNumber();
     let balanceSeller = web3.utils.toBN(await web3.eth.getBalance(accounts[0]));
     let balanceBuyer = web3.utils.toBN(await web3.eth.getBalance(accounts[1]));
@@ -129,6 +170,28 @@ contract('Wallburners', async accounts => {
     await wb.putOnSale(tokenId, FIVE_ETH);
     truffleAssert.reverts(wb.putOnSale(tokenId, FIVE_ETH, {from: accounts[1]}));
     await wb.putOnSale(tokenId, 0, {from: accounts[2]});
+  });
+
+  it('can buy a non-minted item', async () => {
+    const tokenId = editionId * 2 ** 32 + rank++;
+    const price = FIVE_ETH;
+    const deadline = Date.now() + 600 * 1000;
+    const [hash, web3Sig, openZig] = await signPriceWithAccount(
+      accounts[3],
+      tokenId,
+      price,
+      deadline
+    );
+    const wb = await Wallburners.deployed();
+    const role = await wb.BURN_OPERATOR_ROLE.call();
+    await wb.grantRole(role, accounts[3]);
+    const contractDHash = await wb.domainHash(tokenId, price, deadline);
+    assert.strictEqual(contractDHash, hash);
+    const recoveredAcct = web3.eth.accounts.recover(hash, web3Sig);
+    assert.equal(recoveredAcct, accounts[3]);
+    const buyTx = await wb.buyAtPrice(tokenId, price, deadline, openZig, {from: accounts[2], value: price});
+    const owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, accounts[2]);
   });
 
 });
