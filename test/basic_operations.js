@@ -94,7 +94,6 @@ contract('Wallburners', async accounts => {
 
   it('should mint one item', async () => {
     const wb = await Wallburners.deployed();
-    const supplyBefore = await wb.totalSupply();
     const { burnOperator } = await accountByRole(accounts);
     const mintTx = await wb.methods['mint(uint64,uint32)'](
       editionId,
@@ -106,9 +105,6 @@ contract('Wallburners', async accounts => {
       return ev.tokenId == tokenId
         && ev.editionId == editionId && ev.rank == rank - 1;
     });
-    const supplyAfter = await wb.totalSupply();
-    assert.equal(supplyAfter.toNumber(), supplyBefore.toNumber() + 1,
-	         'Token was not minted');
     const owner = await wb.ownerOf(tokenId);
     assert.equal(owner, burnOperator, 'Minted token not owned by minter.');
   });

@@ -1,3 +1,4 @@
+const { deployProxy } = require('@openzeppelin/truffle-upgrades');
 const Migrations = artifacts.require("Migrations");
 const Wallburners = artifacts.require("Wallburners");
 const ExtMarketplace = artifacts.require("ExtMarketplace");
@@ -5,9 +6,9 @@ const fs = require('fs');
 
 module.exports = async function (deployer, network) {
   await deployer.deploy(Migrations);
-  await deployer.deploy(Wallburners);
-  if (network === 'develop') {
-    await deployer.deploy(ExtMarketplace, Wallburners.address);
-    fs.writeFileSync('/var/share/wb.addr', Wallburners.address);
+  const proxy = await deployProxy(Wallburners, [], { deployer });
+  if (['develop', 'test'].includes(network)) {
+    await deployer.deploy(ExtMarketplace, proxy.address);
+    fs.writeFileSync('/var/share/wb.addr', proxy.address);
   }
 };

@@ -1,27 +1,34 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity >=0.8.0 <0.9.0;
 
-import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import "@openzeppelin/contracts/token/ERC721/extensions/ERC721Enumerable.sol";
-import "@openzeppelin/contracts/token/ERC721/extensions/ERC721Pausable.sol";
-import "@openzeppelin/contracts/access/AccessControl.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
-import "@openzeppelin/contracts/utils/cryptography/draft-EIP712.sol";
-import "@openzeppelin/contracts/utils/Counters.sol";
+import "@openzeppelin/contracts-upgradeable/token/ERC721/ERC721Upgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/token/ERC721/extensions/ERC721PausableUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/utils/cryptography/ECDSAUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/utils/cryptography/draft-EIP712Upgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 
 contract Wallburners is
-    AccessControl,
-    ERC721Enumerable,
-    ERC721Pausable,
-    EIP712
+    Initializable,
+    OwnableUpgradeable,
+    AccessControlUpgradeable,
+    ERC721PausableUpgradeable,
+    EIP712Upgradeable
 {
 
   event Mint(uint256 indexed tokenId, uint64 indexed editionId, uint32 rank);
 
   bytes32 public constant BURN_OPERATOR_ROLE = keccak256("BURN_OPERATOR_ROLE");
 
-  constructor() ERC721("Wallburners", "WBR") EIP712("Wallburners", "1") {
+  /// @custom:oz-upgrades-unsafe-allow constructor
+  constructor() initializer {}
+
+  function initialize() public initializer {
+    __AccessControl_init();
+    __Ownable_init();
+    __ERC721_init("Wallburners", "WBR");
+    __EIP712_init("Wallburners", "1");
     _setupRole(DEFAULT_ADMIN_ROLE, msg.sender);
     _setupRole(BURN_OPERATOR_ROLE, msg.sender);
   }
@@ -34,7 +41,9 @@ contract Wallburners is
       address from,
       address to,
       uint256 tokenId
-  ) internal virtual override(ERC721Enumerable, ERC721Pausable) {
+  ) internal virtual override(
+      ERC721PausableUpgradeable
+  ) {
     super._beforeTokenTransfer(from, to, tokenId);
   }
 
@@ -65,8 +74,8 @@ contract Wallburners is
       owner,
       deadline
     )));
-    address signer = ECDSA.recover(
-      ECDSA.toEthSignedMessageHash(digest),
+    address signer = ECDSAUpgradeable.recover(
+      ECDSAUpgradeable.toEthSignedMessageHash(digest),
       signature
     );
 
@@ -79,7 +88,7 @@ contract Wallburners is
     } else {
       require(
         hasRole(BURN_OPERATOR_ROLE, signer),
-        "WBR: price signer must be owner of burn operator"
+        "WBR: price signer must be burn operator"
       );
     }
     require(signer != address(0), "WBR: invalid price signature");
@@ -112,12 +121,10 @@ contract Wallburners is
     _unpause();
   }
 
-  function supportsInterface(bytes4 interfaceId)
-    public
-    view
-    override(AccessControl, ERC721, ERC721Enumerable)
-    returns (bool)
-  {
+  function supportsInterface(bytes4 interfaceId) public view override(
+      AccessControlUpgradeable,
+      ERC721Upgradeable
+  ) returns (bool) {
     return super.supportsInterface(interfaceId);
   }
 
