@@ -5,36 +5,10 @@ import "@openzeppelin/contracts-upgradeable/token/ERC721/ERC721Upgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/token/ERC721/extensions/ERC721PausableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/utils/ContextUpgradeable.sol";
-import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
-import "@openzeppelin/contracts/utils/cryptography/draft-EIP712.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
-contract WBSigner is EIP712 {
-  bytes32 private constant SP_HASH = keccak256(
-    "SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)"
-  );
-
-  constructor() EIP712("Wallburners", "1") {
-  }
-
-  function getPurchaseTokenSigner(
-    uint256 tokenId,
-    uint256 price,
-    address owner,
-    uint256 deadline,
-    bytes memory signature
-  ) public view returns (address) {
-    bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(
-      SP_HASH, tokenId, price, owner, deadline
-    )));
-    address signer = ECDSA.recover(
-      ECDSA.toEthSignedMessageHash(digest),
-      signature
-    );
-    return signer;
-  }
-}
+import "./WBSigner.sol";
 
 contract Wallburners is
     Initializable,
