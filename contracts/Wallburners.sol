@@ -5,23 +5,50 @@ import "@openzeppelin/contracts-upgradeable/token/ERC721/ERC721Upgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/token/ERC721/extensions/ERC721PausableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/utils/ContextUpgradeable.sol";
-import "@openzeppelin/contracts-upgradeable/utils/cryptography/ECDSAUpgradeable.sol";
-import "@openzeppelin/contracts-upgradeable/utils/cryptography/draft-EIP712Upgradeable.sol";
+import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import "@openzeppelin/contracts/utils/cryptography/draft-EIP712.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
+
+contract WBSigner is EIP712 {
+  bytes32 private constant SP_HASH = keccak256(
+    "SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)"
+  );
+
+  constructor() EIP712("Wallburners", "1") {
+  }
+
+  function getPurchaseTokenSigner(
+    uint256 tokenId,
+    uint256 price,
+    address owner,
+    uint256 deadline,
+    bytes memory signature
+  ) public view returns (address) {
+    bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(
+      SP_HASH, tokenId, price, owner, deadline
+    )));
+    address signer = ECDSA.recover(
+      ECDSA.toEthSignedMessageHash(digest),
+      signature
+    );
+    return signer;
+  }
+}
 
 contract Wallburners is
     Initializable,
     ContextUpgradeable,
     AccessControlUpgradeable,
     UUPSUpgradeable,
-    ERC721PausableUpgradeable,
-    EIP712Upgradeable
+    ERC721PausableUpgradeable
 {
 
   event Mint(uint256 indexed tokenId, uint64 indexed editionId, uint32 rank);
 
   bytes32 public constant BURN_OPERATOR_ROLE = keccak256("BURN_OPERATOR_ROLE");
+  //  EIP712 contract to recover signer of purchase token
+  WBSigner wbSigner;
 
   /// @custom:oz-upgrades-unsafe-allow constructor
   constructor() initializer {}
@@ -34,10 +61,10 @@ contract Wallburners is
     __Pausable_init_unchained();
     __ERC721Pausable_init_unchained();
     __AccessControl_init();
-    __EIP712_init("Wallburners", "1");
     __UUPSUpgradeable_init();
     _setupRole(DEFAULT_ADMIN_ROLE, _msgSender());
     _setupRole(BURN_OPERATOR_ROLE, _msgSender());
+    wbSigner = new WBSigner();
   }
 
   function _authorizeUpgrade(address newImplementation)
@@ -62,7 +89,7 @@ contract Wallburners is
 
   function mint(uint64 editionId, uint32 rank) public returns (uint256) {
     require(hasRole(BURN_OPERATOR_ROLE, _msgSender()),
-            "WBR: must have burn operator role to mint");
+            "WBR: only burnop can mint");
     return _mintBurn(editionId, rank);
   }
 
@@ -80,37 +107,31 @@ contract Wallburners is
     uint256 deadline,
     bytes memory signature
   ) public payable {
-    bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(
-      keccak256("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)"),
-      tokenId,
-      price,
-      owner,
-      deadline
-    )));
-    address signer = ECDSAUpgradeable.recover(
-      ECDSAUpgradeable.toEthSignedMessageHash(digest),
-      signature
+    address signer = wbSigner.getPurchaseTokenSigner(
+      tokenId, price, owner, deadline, signature
     );
-
-    if (_exists(tokenId)) {
-      require(owner == ownerOf(tokenId), "WBR: invalid token  - owner changed");
+    bool tokenExists = _exists(tokenId);
+    address currentOwner;
+    if (tokenExists) {
+      currentOwner = ownerOf(tokenId);
+      require(owner == currentOwner, "WBR: bad token - owner changed");
       require(
         hasRole(BURN_OPERATOR_ROLE, signer) || signer == owner,
-        "WBR: price signer must be owner or burn operator"
+        "WBR: signer != owner or burnop"
       );
     } else {
       require(
         hasRole(BURN_OPERATOR_ROLE, signer),
-        "WBR: price signer must be burn operator"
+        "WBR: signer != burnop"
       );
     }
-    require(signer != address(0), "WBR: invalid price signature");
-    require(block.timestamp < deadline, "WBR: price signature expired");
-    require(msg.value == price, "WBR: did not send expected price");
+    require(signer != address(0), "WBR: bad price signer");
+    require(block.timestamp < deadline, "WBR: expired price signature");
+    require(msg.value == price, "WBR: unexpected value");
 
     address payable seller;
-    if (_exists(tokenId)) {
-      seller = payable(ownerOf(tokenId));
+    if (tokenExists) {
+      seller = payable(currentOwner);
       _safeTransfer(seller, _msgSender(), tokenId, "");
     } else {
       //  Directly mints to the _msgSender()
@@ -122,15 +143,13 @@ contract Wallburners is
     }
   }
 
-  function pause() public {
-    require(hasRole(DEFAULT_ADMIN_ROLE, _msgSender()),
-            "WBR: only default admin can pause");
+  function pause() public onlyRole(DEFAULT_ADMIN_ROLE) {
     _pause();
   }
 
   function unpause() public {
     require(hasRole(DEFAULT_ADMIN_ROLE, _msgSender()),
-            "WBR: only default admin can pause");
+            "WBR: bad role to unpause");
     _unpause();
   }
 
