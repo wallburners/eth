@@ -1,12 +1,19 @@
 const { deployProxy } = require('@openzeppelin/truffle-upgrades');
 const Migrations = artifacts.require("Migrations");
 const Wallburners = artifacts.require("Wallburners");
+const URIBuilder = artifacts.require("URIBuilder");
 const ExtMarketplace = artifacts.require("ExtMarketplace");
 const fs = require('fs');
 
 module.exports = async function (deployer, network, accounts) {
   await deployer.deploy(Migrations);
-  const proxy = await deployProxy(Wallburners, [], { deployer, kind: "uups" });
+  await deployer.deploy(URIBuilder);
+  await deployer.link(URIBuilder, Wallburners);
+  const proxy = await deployProxy(Wallburners, [], {
+    deployer,
+    kind: "uups",
+    unsafeAllow: [ 'external-library-linking' ],
+  });
   if (['develop', 'test'].includes(network)) {
     // Fund burnOp account
     const tx = await web3.eth.sendTransaction({
