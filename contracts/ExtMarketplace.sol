@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity >=0.8.0 <0.9.0;
 
-import "./Wallburners.sol";
+import "@openzeppelin/contracts-upgradeable/token/ERC721/IERC721Upgradeable.sol";
 
 contract ExtMarketplace
 {
 
   //  ERC-721 contract to call to move stuff.
-  Wallburners wbContract;
+  IERC721Upgradeable wbContract;
 
   constructor(address wb) {
-    wbContract = Wallburners(wb);
+    wbContract = IERC721Upgradeable(wb);
   }
 
 

@@ -10,8 +10,6 @@ import "@openzeppelin/contracts-upgradeable/utils/cryptography/draft-EIP712Upgra
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
-import './URIBuilder.sol';
-
 contract Wallburners is
     Initializable,
     ContextUpgradeable,
@@ -20,7 +18,6 @@ contract Wallburners is
     ERC721PausableUpgradeable,
     EIP712Upgradeable
 {
-  using URIBuilder for uint256;
 
   event Mint(uint256 indexed tokenId, uint64 indexed editionId, uint32 rank);
 
@@ -49,11 +46,8 @@ contract Wallburners is
     override {
   }
 
-  function tokenURI(uint256 tokenId) public view override
-    returns (string memory)
-  {
-    require(_exists(tokenId), "ERC721Metadata: tokenURI token !exists");
-    return tokenId.uri();
+  function _baseURI() internal view virtual override returns (string memory) {
+    return "https://wallburners.art/meta/";
   }
 
   function _beforeTokenTransfer(

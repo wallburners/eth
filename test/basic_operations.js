@@ -1,6 +1,6 @@
 const truffleAssert = require('truffle-assertions');
 
-const Wallburners = artifacts.require('Wallburners');
+const Wallburners = artifacts.require('Wallburners1_2');
 
 const FIVE_ETH = web3.utils.toBN(web3.utils.toWei('5'));
 const FOUR_ETH = web3.utils.toBN(web3.utils.toWei('4'));
