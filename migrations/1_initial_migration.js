@@ -1,19 +1,19 @@
 const { deployProxy } = require('@openzeppelin/truffle-upgrades');
 const Migrations = artifacts.require("Migrations");
 const Wallburners = artifacts.require("Wallburners");
-const URIBuilder = artifacts.require("URIBuilder");
 const ExtMarketplace = artifacts.require("ExtMarketplace");
 const fs = require('fs');
 
 module.exports = async function (deployer, network, accounts) {
   await deployer.deploy(Migrations);
-  await deployer.deploy(URIBuilder);
-  await deployer.link(URIBuilder, Wallburners);
-  const proxy = await deployProxy(Wallburners, [], {
-    deployer,
-    kind: "uups",
-    unsafeAllow: [ 'external-library-linking' ],
-  });
+  //  1_1 (aka Wallburners) dit not make it beyond rinkeby
+  //  We want to test the upgrade sequence in develop and test.
+  if (['develop', 'test', 'rinkeby'].includes(network)) {
+    const proxy = await deployProxy(Wallburners, [], {
+      deployer,
+      kind: "uups",
+    });
+  }
   if (['develop', 'test'].includes(network)) {
     // Fund burnOp account
     const tx = await web3.eth.sendTransaction({
@@ -22,7 +22,5 @@ module.exports = async function (deployer, network, accounts) {
       value: '10000000000000000000',
       gas: 30000,
     });
-    await deployer.deploy(ExtMarketplace, proxy.address);
-    fs.writeFileSync('/var/share/wb.addr', proxy.address);
   }
 };
