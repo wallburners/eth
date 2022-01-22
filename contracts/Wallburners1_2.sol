@@ -10,7 +10,7 @@ import "@openzeppelin/contracts-upgradeable/utils/cryptography/draft-EIP712Upgra
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
-import './URIBuilder.sol';
+import './WBLibrary.sol';
 
 contract Wallburners1_2 is
     Initializable,
@@ -20,7 +20,25 @@ contract Wallburners1_2 is
     ERC721PausableUpgradeable,
     EIP712Upgradeable
 {
-  using URIBuilder for uint256;
+  address secondarySaleAccount;
+  uint256 secondarySalePercent;
+
+  function setSecondary(uint256 percent, address account)
+    public virtual onlyRole(DEFAULT_ADMIN_ROLE)
+  {
+    require(percent < 50, 'WBR: 2ndary sale < 50%');
+    secondarySalePercent = percent;
+    if (percent != 0) {
+      require(account != address(0), 'WBR: 2ndary sale account must exist');
+      secondarySaleAccount = account;
+    }
+  }
+
+  // For Opensea 2ndary sales, waiting for EIP2981. See
+  // https://docs.opensea.io/docs/contract-level-metadata
+  function contractURI() public view returns (string memory) {
+    return "https://wallburners.art/metacontract";
+  }
 
   event Mint(uint256 indexed tokenId, uint64 indexed editionId, uint32 rank);
 
@@ -53,7 +71,7 @@ contract Wallburners1_2 is
     returns (string memory)
   {
     require(_exists(tokenId), "ERC721Metadata: tokenURI token !exists");
-    return tokenId.uri();
+    return WBLibrary.uri(tokenId);
   }
 
   function _beforeTokenTransfer(
@@ -66,9 +84,8 @@ contract Wallburners1_2 is
     super._beforeTokenTransfer(from, to, tokenId);
   }
 
-  function mint(uint64 editionId, uint32 rank) public returns (uint256) {
-    require(hasRole(BURN_OPERATOR_ROLE, _msgSender()),
-            "WBR: must have burn operator role to mint");
+  function mint(uint64 editionId, uint32 rank)
+    public onlyRole(BURN_OPERATOR_ROLE) returns (uint256) {
     return _mintBurn(editionId, rank);
   }
 
@@ -86,13 +103,9 @@ contract Wallburners1_2 is
     uint256 deadline,
     bytes memory signature
   ) public payable {
-    bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(
-      keccak256("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)"),
-      tokenId,
-      price,
-      owner,
-      deadline
-    )));
+    bytes32 digest = _hashTypedDataV4(
+      WBLibrary.purchaseToken(tokenId, price, owner, deadline)
+    );
     address signer = ECDSAUpgradeable.recover(
       ECDSAUpgradeable.toEthSignedMessageHash(digest),
       signature
@@ -112,7 +125,6 @@ contract Wallburners1_2 is
     }
     require(signer != address(0), "WBR: invalid price signature");
     require(block.timestamp < deadline, "WBR: price signature expired");
-    require(msg.value == price, "WBR: did not send expected price");
 
     address payable seller;
     if (_exists(tokenId)) {
@@ -123,20 +135,20 @@ contract Wallburners1_2 is
       _mintBurn(uint64(tokenId >> 32), uint32(tokenId));
       seller = payable(signer);
     }
-    if (msg.value > 0) {
-      seller.transfer(msg.value);
+    if (price > 0) {
+      uint256 secondaryCut = price * secondarySalePercent / 100;
+      if (secondaryCut > 0) {
+        payable(secondarySaleAccount).transfer(secondaryCut);
+      }
+      seller.transfer(price - secondaryCut);
     }
   }
 
-  function pause() public {
-    require(hasRole(DEFAULT_ADMIN_ROLE, _msgSender()),
-            "WBR: only default admin can pause");
+  function pause() public onlyRole(DEFAULT_ADMIN_ROLE) {
     _pause();
   }
 
-  function unpause() public {
-    require(hasRole(DEFAULT_ADMIN_ROLE, _msgSender()),
-            "WBR: only default admin can pause");
+  function unpause() public onlyRole(DEFAULT_ADMIN_ROLE) {
     _unpause();
   }
 

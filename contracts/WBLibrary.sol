@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity >=0.8.0 <0.9.0;
 
-library URIBuilder {
+library WBLibrary {
   bytes16 private constant _HEX_SYMBOLS = "0123456789abcdef";
 
   function uri(uint256 tokenId) external pure returns (string memory) {
@@ -13,5 +13,20 @@ library URIBuilder {
       tokenId >>= 4;
     }
     return string(bytes.concat("https://wallburners.art/meta/0x", buffer));
+  }
+
+  function purchaseToken(
+    uint256 tokenId,
+    uint256 price,
+    address owner,
+    uint256 deadline
+  ) public pure returns (bytes32) {
+    return keccak256(abi.encode(
+      keccak256("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)"),
+      tokenId,
+      price,
+      owner,
+      deadline
+    ));
   }
 }
