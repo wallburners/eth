@@ -1,6 +1,7 @@
 const truffleAssert = require('truffle-assertions');
 
 const Wallburners = artifacts.require('Wallburners1_2');
+const WBSignChecker = artifacts.require('WBSignChecker');
 
 const FIVE_ETH = web3.utils.toBN(web3.utils.toWei('5'));
 const FOUR_ETH = web3.utils.toBN(web3.utils.toWei('4'));
@@ -64,7 +65,7 @@ async function signPriceWithAccount(account, tokenId, price, owner, deadline) {
     {t: 'bytes32', v: hashedName},
     {t: 'bytes32', v: hashedVersion},
     {t: 'uint256', v: chainId},
-    {t: 'bytes32', v: web3.utils.padLeft(Wallburners.address, 64)},
+    {t: 'bytes32', v: web3.utils.padLeft(WBSignChecker.address, 64)},
   );
   typeHash = web3.utils.soliditySha3("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)");
   const structHash = web3.utils.soliditySha3(
@@ -130,6 +131,7 @@ contract('Wallburners', async accounts => {
       owner,
       deadline
     );
+    console.log(a);
     const buyTx = await wb.buyAtPrice(
       tokenId,
       price,
