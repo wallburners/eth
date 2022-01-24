@@ -2,13 +2,13 @@ const { upgradeProxy } = require('@openzeppelin/truffle-upgrades');
 const Migrations = artifacts.require("Migrations");
 const Wallburners1_2 = artifacts.require("Wallburners1_2");
 const Wallburners = artifacts.require("Wallburners");
-const URIBuilder = artifacts.require("URIBuilder");
+const WBLibrary = artifacts.require("WBLibrary");
 const ExtMarketplace = artifacts.require("ExtMarketplace");
 const fs = require('fs');
 
 module.exports = async function (deployer, network, accounts) {
-  await deployer.deploy(URIBuilder);
-  await deployer.link(URIBuilder, Wallburners1_2);
+  await deployer.deploy(WBLibrary);
+  await deployer.link(WBLibrary, Wallburners1_2);
   let proxy;
   if (Wallburners.isDeployed()) {
     const existing = await Wallburners.deployed();

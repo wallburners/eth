@@ -32,6 +32,7 @@ async function accountByRole(accounts) {
     buyer: accounts[2],
     seller: accounts[3],
     luckyGuy: accounts[4],
+    secondarySale: accounts[5],
   };
 }
 
@@ -155,6 +156,60 @@ contract('Wallburners', async accounts => {
                                           {from: owner});
     owner = await wb.ownerOf(tokenId);
     assert.equal(owner, a.luckyGuy);
+  });
+
+  it('cuts on all sales', async () => {
+    const wb = await Wallburners.deployed();
+    const a = await accountByRole(accounts);
+    const price = FIVE_ETH;
+    const setSecondary = await wb.setSecondary(10, a.secondarySale);
+    const mintTx = await wb.mint(editionId, rank++);
+    const tokenId = tokenFromTx(mintTx);
+    let owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, a.contractOwner);
+    const balanceSeller = await getBalance(owner);
+    let balanceBuyer = await getBalance(a.buyer);
+    const balanceSecondary = await getBalance(a.secondarySale);
+    const deadline = Date.now() + 600 * 1000;
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
+      a.burnOperator,
+      tokenId,
+      price,
+      owner,
+      deadline
+    );
+    const buyTx = await wb.buyAtPrice(
+      tokenId,
+      price,
+      owner,
+      deadline,
+      openZig,
+      {from: a.buyer, value : price}
+    );
+    const cost = await costInEth(buyTx);
+    balanceBuyer = web3.utils.toBN(balanceBuyer).sub(cost);
+
+    owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, a.buyer);
+
+    const balanceAfterBuyer = await getBalance(a.buyer);
+    const balanceAfterSeller = await web3.eth.getBalance(a.contractOwner);
+    const balanceAfterSecondary = await web3.eth.getBalance(a.secondarySale);
+    assert.equal(
+      balanceSeller.add(price.divn(10).muln(9)).toString(),
+      balanceAfterSeller,
+      'Unexpected balance for seller',
+    );
+    assert.equal(
+      balanceBuyer.sub(price).toString(),
+      balanceAfterBuyer,
+      'Unexpected balance for buyer',
+    );
+    assert.equal(
+      balanceSecondary.add(price.divn(10)).toString(),
+      balanceAfterSecondary,
+      'Unexpected balance for account receiving cut'
+    );
   });
 
   it('seller can put on sale buyer can buy', async () => {

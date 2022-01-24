@@ -20,11 +20,11 @@ contract Wallburners1_2 is
     ERC721PausableUpgradeable,
     EIP712Upgradeable
 {
-  address secondarySaleAccount;
-  uint256 secondarySalePercent;
+  address public secondarySaleAccount;
+  uint256 public secondarySalePercent;
 
   function setSecondary(uint256 percent, address account)
-    public virtual onlyRole(DEFAULT_ADMIN_ROLE)
+    public onlyRole(DEFAULT_ADMIN_ROLE)
   {
     require(percent < 50, 'WBR: 2ndary sale < 50%');
     secondarySalePercent = percent;
@@ -36,7 +36,7 @@ contract Wallburners1_2 is
 
   // For Opensea 2ndary sales, waiting for EIP2981. See
   // https://docs.opensea.io/docs/contract-level-metadata
-  function contractURI() public view returns (string memory) {
+  function contractURI() public pure returns (string memory) {
     return "https://wallburners.art/metacontract";
   }
 
@@ -103,32 +103,22 @@ contract Wallburners1_2 is
     uint256 deadline,
     bytes memory signature
   ) public payable {
-    bytes32 digest = _hashTypedDataV4(
-      WBLibrary.purchaseToken(tokenId, price, owner, deadline)
-    );
-    address signer = ECDSAUpgradeable.recover(
-      ECDSAUpgradeable.toEthSignedMessageHash(digest),
-      signature
-    );
-
-    if (_exists(tokenId)) {
-      require(owner == ownerOf(tokenId), "WBR: invalid token  - owner changed");
-      require(
-        hasRole(BURN_OPERATOR_ROLE, signer) || signer == owner,
-        "WBR: price signer must be owner or burn operator"
-      );
-    } else {
-      require(
-        hasRole(BURN_OPERATOR_ROLE, signer),
-        "WBR: price signer must be burn operator"
-      );
+    bool tokenExists = _exists(tokenId);
+    address currentOwner;
+    if (tokenExists) {
+      currentOwner = ownerOf(tokenId);
     }
-    require(signer != address(0), "WBR: invalid price signature");
-    require(block.timestamp < deadline, "WBR: price signature expired");
-
+    address signer = WBLibrary.checkTokenAndGetSigner(
+      tokenId, price, owner, deadline, signature,
+      _domainSeparatorV4(), tokenExists, currentOwner
+    );
+    require(
+      hasRole(BURN_OPERATOR_ROLE, signer) || signer == owner,
+      "WBR: price signer must be owner or burn operator"
+    );
     address payable seller;
-    if (_exists(tokenId)) {
-      seller = payable(ownerOf(tokenId));
+    if (tokenExists) {
+      seller = payable(currentOwner);
       _safeTransfer(seller, _msgSender(), tokenId, "");
     } else {
       //  Directly mints to the _msgSender()

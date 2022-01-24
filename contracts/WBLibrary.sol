@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity >=0.8.0 <0.9.0;
 
+import "@openzeppelin/contracts-upgradeable/utils/cryptography/ECDSAUpgradeable.sol";
+
 library WBLibrary {
   bytes16 private constant _HEX_SYMBOLS = "0123456789abcdef";
 
@@ -15,18 +17,33 @@ library WBLibrary {
     return string(bytes.concat("https://wallburners.art/meta/0x", buffer));
   }
 
-  function purchaseToken(
+  function checkTokenAndGetSigner(
     uint256 tokenId,
     uint256 price,
     address owner,
-    uint256 deadline
-  ) public pure returns (bytes32) {
-    return keccak256(abi.encode(
-      keccak256("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)"),
-      tokenId,
-      price,
-      owner,
-      deadline
-    ));
+    uint256 deadline,
+    bytes memory signature,
+    bytes32 domainSeparator,
+    bool tokenExists,
+    address currentOwner
+  ) public view returns (address) {
+    bytes32 digest = ECDSAUpgradeable.toTypedDataHash(
+      domainSeparator,
+      keccak256(abi.encode(
+        keccak256("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)"),
+        tokenId, price, owner, deadline
+      ))
+    );
+    address signer = ECDSAUpgradeable.recover(
+      ECDSAUpgradeable.toEthSignedMessageHash(digest),
+      signature
+    );
+
+    if (tokenExists) {
+      require(owner == currentOwner, "WBR: invalid token  - owner changed");
+    }
+    require(signer != address(0), "WBR: invalid price signature");
+    require(block.timestamp < deadline, "WBR: price signature expired");
+    return signer;
   }
 }
