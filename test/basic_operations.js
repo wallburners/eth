@@ -53,7 +53,9 @@ async function mintForContractOwner(accounts) {
   return {wb: wb, tokenId: tokenId, aByRole: a};
 }
 
-async function signPriceWithAccount(account, tokenId, price, owner, deadline) {
+async function signPriceWithAccount(
+  account, tokenId, price, owner, deadline, cutPercent, cutAccount,
+) {
   const chainId = await web3.eth.getChainId();
   const hashedName = web3.utils.soliditySha3('Wallburners');
   const hashedVersion = web3.utils.soliditySha3({t: 'string', v: '1'});
@@ -67,13 +69,15 @@ async function signPriceWithAccount(account, tokenId, price, owner, deadline) {
     {t: 'uint256', v: chainId},
     {t: 'bytes32', v: web3.utils.padLeft(Wallburners.address, 64)},
   );
-  typeHash = web3.utils.soliditySha3("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)");
+  typeHash = web3.utils.soliditySha3("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline,uint256 cutPercent,address cutAccount)");
   const structHash = web3.utils.soliditySha3(
     {t: 'bytes32', v: typeHash},
     {t: 'uint256', v: tokenId},
     {t: 'uint256', v: price},
     {t: 'bytes32', v: web3.utils.padLeft(owner, 64)},
     {t: 'uint256', v: deadline},
+    {t: 'uint256', v: cutPercent},
+    {t: 'bytes32', v: web3.utils.padLeft(cutAccount, 64)},
   );
   const hashTypedDataV4 = web3.utils.soliditySha3(
     {t: 'bytes', v: '0x1901'},
@@ -129,13 +133,17 @@ contract('Wallburners', async accounts => {
       tokenId,
       price,
       owner,
-      deadline
+      deadline,
+      0,
+      Wallburners.address,
     );
     const buyTx = await wb.buyAtPrice(
       tokenId,
       price,
       owner,
       deadline,
+      0,
+      Wallburners.address,
       openZig,
       {from: a.buyer, value : price}
     );
@@ -158,11 +166,10 @@ contract('Wallburners', async accounts => {
     assert.equal(owner, a.luckyGuy);
   });
 
-  it('cuts on all sales', async () => {
+  it('cuts on sales', async () => {
     const wb = await Wallburners.deployed();
     const a = await accountByRole(accounts);
     const price = FIVE_ETH;
-    const setSecondary = await wb.setSecondary(10, a.secondarySale);
     const mintTx = await wb.mint(editionId, rank++);
     const tokenId = tokenFromTx(mintTx);
     let owner = await wb.ownerOf(tokenId);
@@ -176,13 +183,17 @@ contract('Wallburners', async accounts => {
       tokenId,
       price,
       owner,
-      deadline
+      deadline,
+      10,
+      a.secondarySale,
     );
     const buyTx = await wb.buyAtPrice(
       tokenId,
       price,
       owner,
       deadline,
+      10,
+      a.secondarySale,
       openZig,
       {from: a.buyer, value : price}
     );
@@ -227,13 +238,17 @@ contract('Wallburners', async accounts => {
       tokenId,
       price,
       owner,
-      deadline
+      deadline,
+      0,
+      Wallburners.address,
     );
     const buyTx = await wb.buyAtPrice(
       tokenId,
       price,
       owner,
       deadline,
+      0,
+      Wallburners.address,
       openZig,
       {from: a.buyer, value : price}
     );
@@ -263,7 +278,9 @@ contract('Wallburners', async accounts => {
       tokenId,
       FIVE_ETH,
       aByRole.seller,
-      deadline
+      deadline,
+      0,
+      Wallburners.address,
     );
     await wb.safeTransferFrom(
       aByRole.seller,
@@ -276,6 +293,8 @@ contract('Wallburners', async accounts => {
       FIVE_ETH,
       aByRole.seller,
       deadline,
+      0,
+      Wallburners.address,
       openZig,
       {from: aByRole.buyer, value : FIVE_ETH}
     ));
@@ -292,7 +311,9 @@ contract('Wallburners', async accounts => {
       tokenId,
       FIVE_ETH,
       aByRole.seller,
-      deadline
+      deadline,
+      1,
+      aByRole.secondarySale,
     );
     await wb.safeTransferFrom(
       aByRole.seller,
@@ -305,6 +326,8 @@ contract('Wallburners', async accounts => {
       FIVE_ETH,
       aByRole.seller,
       deadline,
+      1,
+      aByRole.secondarySale,
       openZig,
       {from: aByRole.buyer, value : FIVE_ETH}
     ));
@@ -324,13 +347,17 @@ contract('Wallburners', async accounts => {
       tokenId,
       ZERO_ETH,
       a.contractOwner,
-      deadline
+      deadline,
+      20,
+      a.secondarySale,
     );
     const buyTx = await wb.buyAtPrice(
       tokenId,
       ZERO_ETH,
       a.contractOwner,
       deadline,
+      20,
+      a.secondarySale,
       openZig,
       {from: a.buyer, value : 0}
     );
@@ -353,7 +380,9 @@ contract('Wallburners', async accounts => {
       tokenId,
       price,
       a.burnOperator,
-      deadline
+      deadline,
+      0,
+      a.secondarySale,
     );
     const recoveredAcct = web3.eth.accounts.recover(hash, web3Sig);
     assert.equal(recoveredAcct, a.burnOperator);
@@ -362,6 +391,8 @@ contract('Wallburners', async accounts => {
       price,
       a.burnOperator,
       deadline,
+      0,
+      a.secondarySale,
       openZig,
       {from: a.buyer, value: price}
     );
@@ -378,7 +409,9 @@ contract('Wallburners', async accounts => {
       tokenId,
       FIVE_ETH,
       aByRole.seller,
-      deadline
+      deadline,
+      0,
+      aByRole.secondarySale,
     );
     await truffleAssert.reverts(
       wb.buyAtPrice(
@@ -386,6 +419,8 @@ contract('Wallburners', async accounts => {
       FIVE_ETH,
       aByRole.seller,
       deadline,
+      0,
+      aByRole.secondarySale,
       openZig,
       {from: aByRole.buyer, value : FOUR_ETH}
     ));
@@ -393,4 +428,31 @@ contract('Wallburners', async accounts => {
     assert.equal(owner, aByRole.seller);
   });
 
+  it('60% cut is not valid', async () => {
+    const deadline = Date.now() + 600 * 1000;
+    const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
+    await wb.safeTransferFrom(aByRole.contractOwner, aByRole.seller, tokenId);
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
+      aByRole.burnOperator,
+      tokenId,
+      FIVE_ETH,
+      aByRole.seller,
+      deadline,
+      60,
+      aByRole.secondarySale,
+    );
+    await truffleAssert.reverts(
+      wb.buyAtPrice(
+      tokenId,
+      FIVE_ETH,
+      aByRole.seller,
+      deadline,
+      60,
+      aByRole.secondarySale,
+      openZig,
+      {from: aByRole.buyer, value : FOUR_ETH}
+    ));
+    const owner = await wb.ownerOf(tokenId);
+    assert.equal(owner, aByRole.seller);
+  });
 });

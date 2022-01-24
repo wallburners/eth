@@ -22,6 +22,8 @@ library WBLibrary {
     uint256 price,
     address owner,
     uint256 deadline,
+    uint256 cutPercent,
+    address cutAccount,
     bytes memory signature,
     bytes32 domainSeparator,
     bool tokenExists,
@@ -30,8 +32,8 @@ library WBLibrary {
     bytes32 digest = ECDSAUpgradeable.toTypedDataHash(
       domainSeparator,
       keccak256(abi.encode(
-        keccak256("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline)"),
-        tokenId, price, owner, deadline
+        keccak256("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline,uint256 cutPercent,address cutAccount)"),
+        tokenId, price, owner, deadline, cutPercent, cutAccount
       ))
     );
     address signer = ECDSAUpgradeable.recover(

@@ -20,20 +20,6 @@ contract Wallburners1_2 is
     ERC721PausableUpgradeable,
     EIP712Upgradeable
 {
-  address public secondarySaleAccount;
-  uint256 public secondarySalePercent;
-
-  function setSecondary(uint256 percent, address account)
-    public onlyRole(DEFAULT_ADMIN_ROLE)
-  {
-    require(percent < 50, 'WBR: 2ndary sale < 50%');
-    secondarySalePercent = percent;
-    if (percent != 0) {
-      require(account != address(0), 'WBR: 2ndary sale account must exist');
-      secondarySaleAccount = account;
-    }
-  }
-
   // For Opensea 2ndary sales, waiting for EIP2981. See
   // https://docs.opensea.io/docs/contract-level-metadata
   function contractURI() public pure returns (string memory) {
@@ -101,6 +87,8 @@ contract Wallburners1_2 is
     uint256 price,
     address owner,
     uint256 deadline,
+    uint256 cutPercent,
+    address cutAccount,
     bytes memory signature
   ) public payable {
     bool tokenExists = _exists(tokenId);
@@ -109,7 +97,8 @@ contract Wallburners1_2 is
       currentOwner = ownerOf(tokenId);
     }
     address signer = WBLibrary.checkTokenAndGetSigner(
-      tokenId, price, owner, deadline, signature,
+      tokenId, price, owner, deadline, cutPercent,
+      cutAccount, signature,
       _domainSeparatorV4(), tokenExists, currentOwner
     );
     require(
@@ -126,11 +115,13 @@ contract Wallburners1_2 is
       seller = payable(signer);
     }
     if (price > 0) {
-      uint256 secondaryCut = price * secondarySalePercent / 100;
-      if (secondaryCut > 0) {
-        payable(secondarySaleAccount).transfer(secondaryCut);
+      require(cutPercent < 50, 'WBR: cut percent must <50%');
+      uint256 cutAmount = price * cutPercent / 100;
+      if (cutAmount > 0) {
+        require(cutAccount != address(0), 'WBR: cut but no account');
+        payable(cutAccount).transfer(cutAmount);
       }
-      seller.transfer(price - secondaryCut);
+      seller.transfer(price - cutAmount);
     }
   }
 
