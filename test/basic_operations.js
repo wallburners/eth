@@ -3,6 +3,8 @@ const truffleAssert = require('truffle-assertions');
 const Wallburners = artifacts.require('Wallburners1_2');
 
 const FIVE_ETH = web3.utils.toBN(web3.utils.toWei('5'));
+const HALF_ETH = web3.utils.toBN(web3.utils.toWei('500', 'milliether'));
+const THREE_ETH = web3.utils.toBN(web3.utils.toWei('3'));
 const FOUR_ETH = web3.utils.toBN(web3.utils.toWei('4'));
 const ZERO_ETH = web3.utils.toBN('0');
 
@@ -54,7 +56,7 @@ async function mintForContractOwner(accounts) {
 }
 
 async function signPriceWithAccount(
-  account, tokenId, price, owner, deadline, cutPercent, cutAccount,
+  account, tokenId, price, owner, deadline, cutAmount, cutAccount,
 ) {
   const chainId = await web3.eth.getChainId();
   const hashedName = web3.utils.soliditySha3('Wallburners');
@@ -69,14 +71,14 @@ async function signPriceWithAccount(
     {t: 'uint256', v: chainId},
     {t: 'bytes32', v: web3.utils.padLeft(Wallburners.address, 64)},
   );
-  typeHash = web3.utils.soliditySha3("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline,uint256 cutPercent,address cutAccount)");
+  typeHash = web3.utils.soliditySha3("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline,uint256 cutAmount,address cutAccount)");
   const structHash = web3.utils.soliditySha3(
     {t: 'bytes32', v: typeHash},
     {t: 'uint256', v: tokenId},
     {t: 'uint256', v: price},
     {t: 'bytes32', v: web3.utils.padLeft(owner, 64)},
     {t: 'uint256', v: deadline},
-    {t: 'uint256', v: cutPercent},
+    {t: 'uint256', v: cutAmount},
     {t: 'bytes32', v: web3.utils.padLeft(cutAccount, 64)},
   );
   const hashTypedDataV4 = web3.utils.soliditySha3(
@@ -184,7 +186,7 @@ contract('Wallburners', async accounts => {
       price,
       owner,
       deadline,
-      10,
+      HALF_ETH,
       a.secondarySale,
     );
     const buyTx = await wb.buyAtPrice(
@@ -192,7 +194,7 @@ contract('Wallburners', async accounts => {
       price,
       owner,
       deadline,
-      10,
+      HALF_ETH,
       a.secondarySale,
       openZig,
       {from: a.buyer, value : price}
@@ -312,7 +314,7 @@ contract('Wallburners', async accounts => {
       FIVE_ETH,
       aByRole.seller,
       deadline,
-      1,
+      HALF_ETH,
       aByRole.secondarySale,
     );
     await wb.safeTransferFrom(
@@ -326,7 +328,7 @@ contract('Wallburners', async accounts => {
       FIVE_ETH,
       aByRole.seller,
       deadline,
-      1,
+      HALF_ETH,
       aByRole.secondarySale,
       openZig,
       {from: aByRole.buyer, value : FIVE_ETH}
@@ -348,7 +350,7 @@ contract('Wallburners', async accounts => {
       ZERO_ETH,
       a.contractOwner,
       deadline,
-      20,
+      ZERO_ETH,
       a.secondarySale,
     );
     const buyTx = await wb.buyAtPrice(
@@ -356,7 +358,7 @@ contract('Wallburners', async accounts => {
       ZERO_ETH,
       a.contractOwner,
       deadline,
-      20,
+      ZERO_ETH,
       a.secondarySale,
       openZig,
       {from: a.buyer, value : 0}
@@ -438,7 +440,7 @@ contract('Wallburners', async accounts => {
       FIVE_ETH,
       aByRole.seller,
       deadline,
-      60,
+      THREE_ETH,
       aByRole.secondarySale,
     );
     await truffleAssert.reverts(
@@ -447,7 +449,7 @@ contract('Wallburners', async accounts => {
       FIVE_ETH,
       aByRole.seller,
       deadline,
-      60,
+      THREE_ETH,
       aByRole.secondarySale,
       openZig,
       {from: aByRole.buyer, value : FOUR_ETH}

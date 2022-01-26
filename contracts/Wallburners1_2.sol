@@ -87,7 +87,7 @@ contract Wallburners1_2 is
     uint256 price,
     address owner,
     uint256 deadline,
-    uint256 cutPercent,
+    uint256 cutAmount,
     address cutAccount,
     bytes memory signature
   ) public payable {
@@ -97,7 +97,7 @@ contract Wallburners1_2 is
       currentOwner = ownerOf(tokenId);
     }
     address signer = WBLibrary.checkTokenAndGetSigner(
-      tokenId, price, owner, deadline, cutPercent,
+      tokenId, price, owner, deadline, cutAmount,
       cutAccount, signature,
       _domainSeparatorV4(), tokenExists, currentOwner
     );
@@ -115,8 +115,7 @@ contract Wallburners1_2 is
       seller = payable(signer);
     }
     if (price > 0) {
-      require(cutPercent < 50, 'WBR: cut percent must <50%');
-      uint256 cutAmount = price * cutPercent / 100;
+      require(price - cutAmount > cutAmount, 'WBR: cut percent must <50%');
       if (cutAmount > 0) {
         require(cutAccount != address(0), 'WBR: cut but no account');
         payable(cutAccount).transfer(cutAmount);
