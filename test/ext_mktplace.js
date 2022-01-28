@@ -1,4 +1,4 @@
-const Wallburners = artifacts.require("Wallburners1_2");
+const Wallburners = artifacts.require("Wallburners1_3");
 const ExtMarketplace = artifacts.require("ExtMarketplace");
 
 async function costInEth(txReceipt) {

@@ -1,14 +1,13 @@
 const { deployProxy } = require('@openzeppelin/truffle-upgrades');
 const Migrations = artifacts.require("Migrations");
 const Wallburners = artifacts.require("Wallburners");
-const ExtMarketplace = artifacts.require("ExtMarketplace");
 const fs = require('fs');
 
 module.exports = async function (deployer, network, accounts) {
   await deployer.deploy(Migrations);
   //  1_1 (aka Wallburners) dit not make it beyond rinkeby
-  //  We want to test the upgrade sequence in develop and test.
-  if (['develop', 'test', 'rinkeby'].includes(network)) {
+  //  We want to test the upgrade sequence in test.
+  if (network === 'test') {
     const proxy = await deployProxy(Wallburners, [], {
       deployer,
       kind: "uups",
