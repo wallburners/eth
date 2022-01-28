@@ -10,7 +10,7 @@ import "@openzeppelin/contracts-upgradeable/utils/cryptography/draft-EIP712Upgra
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
-import './WBLibrary.sol';
+import './WBLibrary2.sol';
 
 contract Wallburners1_3 is
     Initializable,
@@ -57,7 +57,7 @@ contract Wallburners1_3 is
     returns (string memory)
   {
     require(_exists(tokenId), "ERC721Metadata: tokenURI token !exists");
-    return WBLibrary.uri(tokenId);
+    return WBLibrary2.uri(tokenId);
   }
 
   function _beforeTokenTransfer(
@@ -96,14 +96,14 @@ contract Wallburners1_3 is
     if (tokenExists) {
       currentOwner = ownerOf(tokenId);
     }
-    address signer = WBLibrary.checkTokenAndGetSigner(
-      tokenId, price, owner, deadline, cutAmount,
+    address signer = WBLibrary2.checkTokenAndGetSigner(
+      tokenId, price, owner, _msgSender(), deadline, cutAmount,
       cutAccount, signature,
       _domainSeparatorV4(), tokenExists, currentOwner
     );
     require(
-      hasRole(BURN_OPERATOR_ROLE, signer) || signer == owner,
-      "WBR: price signer must be owner or burn operator"
+      hasRole(BURN_OPERATOR_ROLE, signer),
+      "WBR: price signer must be burn operator"
     );
     address payable seller;
     if (tokenExists) {

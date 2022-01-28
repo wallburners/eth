@@ -3,16 +3,14 @@ const Wallburners1_3 = artifacts.require("Wallburners1_3");
 const Wallburners1_2 = artifacts.require("Wallburners1_2");
 const Wallburners = artifacts.require("Wallburners");
 const WBLibrary = artifacts.require("WBLibrary");
+const WBLibrary2 = artifacts.require("WBLibrary2");
 const ExtMarketplace = artifacts.require("ExtMarketplace");
 const fs = require('fs');
 const { isTrulyDeployed } = require('./utils.js');
 
 module.exports = async function (deployer, network, accounts) {
-  const libraryDeployed = await isTrulyDeployed(WBLibrary);
-  if (!libraryDeployed) {
-    await deployer.deploy(WBLibrary);
-  }
-  await deployer.link(WBLibrary, Wallburners1_3);
+  await deployer.deploy(WBLibrary2);
+  await deployer.link(WBLibrary2, Wallburners1_3);
   let proxy;
   let existing;
   if (await isTrulyDeployed(Wallburners)) {

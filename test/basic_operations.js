@@ -56,7 +56,7 @@ async function mintForContractOwner(accounts) {
 }
 
 async function signPriceWithAccount(
-  account, tokenId, price, owner, deadline, cutAmount, cutAccount,
+  account, tokenId, price, owner, buyer, deadline, cutAmount, cutAccount,
 ) {
   const chainId = await web3.eth.getChainId();
   const hashedName = web3.utils.soliditySha3('Wallburners');
@@ -71,12 +71,13 @@ async function signPriceWithAccount(
     {t: 'uint256', v: chainId},
     {t: 'bytes32', v: web3.utils.padLeft(Wallburners.address, 64)},
   );
-  typeHash = web3.utils.soliditySha3("SP(uint256 tokenId,uint256 price,address owner,uint256 deadline,uint256 cutAmount,address cutAccount)");
+  typeHash = web3.utils.soliditySha3("SP(uint256 tokenId,uint256 price,address owner,address buyer,uint256 deadline,uint256 cutAmount,address cutAccount)");
   const structHash = web3.utils.soliditySha3(
     {t: 'bytes32', v: typeHash},
     {t: 'uint256', v: tokenId},
     {t: 'uint256', v: price},
     {t: 'bytes32', v: web3.utils.padLeft(owner, 64)},
+    {t: 'bytes32', v: web3.utils.padLeft(buyer, 64)},
     {t: 'uint256', v: deadline},
     {t: 'uint256', v: cutAmount},
     {t: 'bytes32', v: web3.utils.padLeft(cutAccount, 64)},
@@ -135,6 +136,7 @@ contract('Wallburners', async accounts => {
       tokenId,
       price,
       owner,
+      a.buyer,
       deadline,
       0,
       Wallburners.address,
@@ -185,6 +187,7 @@ contract('Wallburners', async accounts => {
       tokenId,
       price,
       owner,
+      a.buyer,
       deadline,
       HALF_ETH,
       a.secondarySale,
@@ -236,10 +239,11 @@ contract('Wallburners', async accounts => {
     assert.equal(owner, a.seller);
     const deadline = Date.now() + 600 * 1000;
     const {hash, web3Sig, openZig} = await signPriceWithAccount(
-      a.seller,
+      a.burnOperator,
       tokenId,
       price,
       owner,
+      a.buyer,
       deadline,
       0,
       Wallburners.address,
@@ -276,10 +280,11 @@ contract('Wallburners', async accounts => {
     const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
     await wb.safeTransferFrom(aByRole.contractOwner, aByRole.seller, tokenId);
     const {hash, web3Sig, openZig} = await signPriceWithAccount(
-      aByRole.seller,
+      aByRole.burnOperator,
       tokenId,
       FIVE_ETH,
       aByRole.seller,
+      aByRole.buyer,
       deadline,
       0,
       Wallburners.address,
@@ -304,6 +309,32 @@ contract('Wallburners', async accounts => {
     assert.equal(owner, aByRole.luckyGuy);
   });
 
+  it('a sale token from a user cannot be used by someone else', async () => {
+    const deadline = Date.now() + 600 * 1000;
+    const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
+    await wb.safeTransferFrom(aByRole.contractOwner, aByRole.seller, tokenId);
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
+      aByRole.burnOperator,
+      tokenId,
+      FIVE_ETH,
+      aByRole.seller,
+      aByRole.buyer,
+      deadline,
+      0,
+      Wallburners.address,
+    );
+    await truffleAssert.reverts(wb.buyAtPrice(
+      tokenId,
+      FIVE_ETH,
+      aByRole.seller,
+      deadline,
+      0,
+      Wallburners.address,
+      openZig,
+      {from: aByRole.luckyGuy, value : FIVE_ETH}
+    ));
+  });
+
   it('a sale token from operator becomes invalid on transfer', async () => {
     const deadline = Date.now() + 600 * 1000;
     const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
@@ -313,6 +344,7 @@ contract('Wallburners', async accounts => {
       tokenId,
       FIVE_ETH,
       aByRole.seller,
+      aByRole.buyer,
       deadline,
       HALF_ETH,
       aByRole.secondarySale,
@@ -349,6 +381,7 @@ contract('Wallburners', async accounts => {
       tokenId,
       ZERO_ETH,
       a.contractOwner,
+      a.buyer,
       deadline,
       ZERO_ETH,
       a.secondarySale,
@@ -382,6 +415,7 @@ contract('Wallburners', async accounts => {
       tokenId,
       price,
       a.burnOperator,
+      a.buyer,
       deadline,
       0,
       a.secondarySale,
@@ -411,6 +445,7 @@ contract('Wallburners', async accounts => {
       tokenId,
       FIVE_ETH,
       aByRole.seller,
+      aByRole.buyer,
       deadline,
       0,
       aByRole.secondarySale,
@@ -439,6 +474,7 @@ contract('Wallburners', async accounts => {
       tokenId,
       FIVE_ETH,
       aByRole.seller,
+      aByRole.buyer,
       deadline,
       THREE_ETH,
       aByRole.secondarySale,
