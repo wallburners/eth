@@ -1,0 +1,8 @@
+The approach for migrations is the following:
+* When running on test network do all the steps going through all versions
+  and test at the end.
+* When running on develop network, do what is needed depending on what is
+  found. So a run on a clean blockchain should just install the latest version.
+  And a run on a blockchain that already has a previous version (e.g. 1.2)
+  should upgrade to the current one. This should be tested manually by
+  doing checkouts and running migrations then tests.
