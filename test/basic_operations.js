@@ -488,9 +488,41 @@ contract('Wallburners', async accounts => {
       THREE_ETH,
       aByRole.secondarySale,
       openZig,
-      {from: aByRole.buyer, value : FOUR_ETH}
+      {from: aByRole.buyer, value : FIVE_ETH}
     ));
     const owner = await wb.ownerOf(tokenId);
     assert.equal(owner, aByRole.seller);
+  });
+
+  it('Paused contract should not allow anything', async () => {
+    const deadline = Date.now() + 600 * 1000;
+    const { wb, tokenId, aByRole } = await mintForContractOwner(accounts);
+    await wb.pause();
+    await truffleAssert.reverts(wb.mint(editionId, rank + 1));
+    await truffleAssert.reverts(wb.safeTransferFrom(
+      aByRole.contractOwner, aByRole.seller, tokenId,
+    ));
+    const {hash, web3Sig, openZig} = await signPriceWithAccount(
+      aByRole.burnOperator,
+      tokenId,
+      FIVE_ETH,
+      aByRole.contractOwner,
+      aByRole.buyer,
+      deadline,
+      0,
+      aByRole.secondarySale,
+    );
+    await truffleAssert.reverts(
+      wb.buyAtPrice(
+      tokenId,
+      FIVE_ETH,
+      aByRole.contractOwner,
+      deadline,
+      0,
+      aByRole.secondarySale,
+      openZig,
+      {from: aByRole.buyer, value : FIVE_ETH}
+    ));
+    await wb.unpause();
   });
 });
