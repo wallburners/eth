@@ -1,5 +1,9 @@
-async function isTrulyDeployed(contract) {
-  const liveCode = await contract.interfaceAdapter.getCode(contract.address);
-  return liveCode === contract.bytecode;
+function skip(currentMigration) {
+  const [arg] = process.argv.slice(-1);
+  if (arg.slice(0, 7) === '--skip=') {
+    return arg.slice(7).split(',').includes(currentMigration.toString());
+  } else {
+    return false;
+  }
 }
-module.exports = { isTrulyDeployed };
+module.exports = { skip };

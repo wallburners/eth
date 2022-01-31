@@ -6,16 +6,19 @@ const WBLibrary = artifacts.require("WBLibrary");
 const WBLibrary2 = artifacts.require("WBLibrary2");
 const ExtMarketplace = artifacts.require("ExtMarketplace");
 const fs = require('fs');
-const { isTrulyDeployed } = require('./utils.js');
+const { skip } = require('./utils.js');
 
 module.exports = async function (deployer, network, accounts) {
+  if (skip(3)) return;
   await deployer.deploy(WBLibrary2);
   await deployer.link(WBLibrary2, Wallburners1_3);
   let proxy;
   let existing;
-  if (await isTrulyDeployed(Wallburners)) {
+  if (skip(1) && skip(2)) {
+    existing = undefined;
+  } else if (skip(2)) {
     existing = await Wallburners.deployed();
-  } else if (await isTrulyDeployed(Wallburners1_2)) {
+  } else {
     existing = await Wallburners1_2.deployed();
   }
   if (existing === undefined) {
