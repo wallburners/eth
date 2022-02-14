@@ -1,9 +1,7 @@
-function skip(currentMigration) {
-  const [arg] = process.argv.slice(-1);
-  if (arg.slice(0, 7) === '--skip=') {
-    return arg.slice(7).split(',').includes(currentMigration.toString());
-  } else {
+async function hasLiveCode(contract) {
+  const liveCode = await contract.interfaceAdapter.getCode(contract.address);
+  if (liveCode === '0x') {
     return false;
   }
 }
-module.exports = { skip };
+module.exports = { hasLiveCode };
