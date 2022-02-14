@@ -2319,10 +2319,16 @@
       "links": {},
       "address": "0x564691a59ff136fc4d2b96ACB23d7c2e7d88BA31",
       "transactionHash": "0xf3880485ffdaad3179c7750235a9f05db11cecc722a863098b3796dd9507e0f3"
+    },
+    "1337702": {
+      "events": {},
+      "links": {},
+      "address": "0x9132D2860B01597C24D23d28E411712CFb43f06D",
+      "transactionHash": "0x74f219db86098a7b1621f08fcfcb5d5067fe24d4e187c074f1b17b1e4e2e32e0"
     }
   },
   "schemaVersion": "3.4.4",
-  "updatedAt": "2022-01-31T16:24:24.309Z",
+  "updatedAt": "2022-02-14T13:51:12.946Z",
   "networkType": "ethereum",
   "devdoc": {
     "kind": "dev",

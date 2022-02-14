@@ -19,6 +19,7 @@
  */
 
 const HDWalletProvider = require('@truffle/hdwallet-provider');
+
 //
 // const fs = require('fs');
 // const mnemonic = fs.readFileSync(".secret").toString().trim();
@@ -73,6 +74,26 @@ module.exports = {
     // confirmations: 2,    // # of confs to wait between deployments. (default: 0)
     // timeoutBlocks: 200,  // # of blocks before a deployment times out  (minimum/default: 50)
     // skipDryRun: true     // Skip dry run before migrations? (default: false for public nets )
+    },
+    ropsten: {
+      provider: () => new HDWalletProvider(
+        process.env.PRIVATE_KEY_HEX,
+        'ws://ropsten.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
+      ),
+      network_id: 3,       // Ropsten's id
+      gas: 10000000,        // 10M should be enough for our contracts
+      gasPrice: 50000000000, // = 50 'gwei'
+      confirmations: 3,
+    },
+    kintsugi: {
+      provider: () => new HDWalletProvider(
+        process.env.PRIVATE_KEY_HEX,
+        'https://rpc.kintsugi.themerge.dev/',
+      ),
+      network_id: 1337702,
+      gas: 10000000,        // 10M should be enough for our contracts
+      gasPrice: 50000000000, // = 50 'gwei'
+      confirmations: 4,
     },
     // Useful for private networks
     // private: {
