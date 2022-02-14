@@ -78,10 +78,10 @@ module.exports = {
     ropsten: {
       provider: () => new HDWalletProvider(
         process.env.PRIVATE_KEY_HEX,
-        'ws://ropsten.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
+        'wss://ropsten.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
       ),
       network_id: 3,       // Ropsten's id
-      gas: 10000000,        // 10M should be enough for our contracts
+      gas: 5000000,        // 10M breaks gas limit, but 5 should be enough
       gasPrice: 50000000000, // = 50 'gwei'
       confirmations: 3,
     },
