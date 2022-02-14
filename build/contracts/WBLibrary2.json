@@ -14200,6 +14200,12 @@
     "version": "0.8.11+commit.d7f03943.Emscripten.clang"
   },
   "networks": {
+    "3": {
+      "events": {},
+      "links": {},
+      "address": "0xbdaAf8e027908724Cd48F32a35d8C852C5d719BF",
+      "transactionHash": "0x2dadcd90da1e58956a5ae453640c409f45fff41792afeb4ea9232ab9bc181e22"
+    },
     "5777": {
       "events": {},
       "links": {},
@@ -14214,7 +14220,7 @@
     }
   },
   "schemaVersion": "3.4.4",
-  "updatedAt": "2022-02-14T13:51:12.937Z",
+  "updatedAt": "2022-02-14T14:52:21.736Z",
   "networkType": "ethereum",
   "devdoc": {
     "kind": "dev",
