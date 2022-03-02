@@ -95,6 +95,17 @@ module.exports = {
       gasPrice: 50000000000, // = 50 'gwei'
       confirmations: 4,
     },
+    live: {
+      provider: () => new HDWalletProvider(
+        process.env.PRIVATE_KEY_HEX,
+        'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
+      ),
+      network_id: 1,
+      gas: 5000000, // 5M should be enough
+      gasPrice: 41000000000, // = 41 'gwei'
+      confirmations: 4,
+    },
+
     // Useful for private networks
     // private: {
     // provider: () => new HDWalletProvider(mnemonic, `https://network.io`),
@@ -143,5 +154,8 @@ module.exports = {
     //   }
     // }
   // }
-  plugins: [ 'truffle-contract-size' ],
+  plugins: [ 'truffle-contract-size', 'truffle-plugin-verify' ],
+  api_keys: {
+    etherscan: 'J72ISXVSES8G2B8DT5ICSBTPF2NQJEK6YE',
+  },
 };

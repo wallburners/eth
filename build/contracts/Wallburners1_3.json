@@ -36245,6 +36245,14 @@
     "version": "0.8.11+commit.d7f03943.Emscripten.clang"
   },
   "networks": {
+    "1": {
+      "events": {},
+      "links": {
+        "WBLibrary2": "0x70Ed8f26be4Fbde398E45303AAcFDb72713171cB"
+      },
+      "address": "0x81911bF1Df4c9a92f91a3482C9a73eD09426A0e0",
+      "transactionHash": "0x531ad6677623047349dd6a37dcd2b6e92c7c03972b63f88b5b76dea58fa67486"
+    },
     "3": {
       "events": {},
       "links": {
@@ -36257,10 +36265,10 @@
       "events": {},
       "links": {
         "WBLibrary": "0x86Bd0d8E982F2527a8D71c11f5d5dD2a0e1ac527",
-        "WBLibrary2": "0x8E88f1Ec713ECd7451e1b5584eDF9E493FE632bA"
+        "WBLibrary2": "0x765d0E0C3355a0168eF52532a5b9f2e7BA3f3134"
       },
-      "address": "0xDeb4b7e9509F9173b1b7b38b58c38D36694d0E88",
-      "transactionHash": "0x0eae1717bec0391976fa7dfca4c34ead74ae53208b30f1acc3728a85910198a2"
+      "address": "0xa53eE499f19b0b8c58229bbDFf7FCdF7924A2A0E",
+      "transactionHash": "0x95d4cd873969df578a2874b1e9bc3920d7fc260b428599513313e68a983f4341"
     },
     "1337702": {
       "events": {},
@@ -36272,7 +36280,7 @@
     }
   },
   "schemaVersion": "3.4.4",
-  "updatedAt": "2022-02-14T14:52:21.666Z",
+  "updatedAt": "2022-03-02T07:48:47.218Z",
   "networkType": "ethereum",
   "devdoc": {
     "kind": "dev",
