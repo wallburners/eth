@@ -93,7 +93,6 @@ contract Wallburners is
     );
 
     if (_exists(tokenId)) {
-      require(owner == ownerOf(tokenId), "WBR: invalid token  - owner changed");
       require(
         hasRole(BURN_OPERATOR_ROLE, signer) || signer == owner,
         "WBR: price signer must be owner or burn operator"
@@ -104,7 +103,6 @@ contract Wallburners is
         "WBR: price signer must be burn operator"
       );
     }
-    require(signer != address(0), "WBR: invalid price signature");
     require(block.timestamp < deadline, "WBR: price signature expired");
     require(msg.value == price, "WBR: did not send expected price");
 
