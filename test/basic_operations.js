@@ -22,7 +22,10 @@ contract('Wallburners', async accounts => {
 
   it('should mint one item', async () => {
     const wb = await Wallburners.deployed();
-    await mintOneItem(wb, accounts);
+    const tokenId = await mintOneItem(wb, accounts);
+    const tokenURI = await wb.tokenURI(tokenId);
+    const hexToken = web3.utils.padLeft(web3.utils.numberToHex(tokenId), 32);
+    assert.equal(tokenURI, `https://wallburners.art/meta/${hexToken}`);
   });
 
   it('a normal purchase should work', async () => {

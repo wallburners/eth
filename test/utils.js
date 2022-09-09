@@ -109,9 +109,7 @@ async function mintOneItem(contract, accounts) {
   });
   const owner = await contract.ownerOf(tokenId);
   assert.equal(owner, burnOperator, 'Minted token not owned by minter.');
-  const tokenURI = await contract.tokenURI(tokenId);
-  const hexToken = web3.utils.padLeft(web3.utils.numberToHex(tokenId), 32);
-  assert.equal(tokenURI, `https://wallburners.art/meta/${hexToken}`);
+  return tokenId;
 }
 
 async function normalPurchase(contract, accounts, domainName) {

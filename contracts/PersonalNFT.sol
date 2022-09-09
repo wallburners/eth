@@ -10,7 +10,7 @@ import "@openzeppelin/contracts-upgradeable/utils/cryptography/draft-EIP712Upgra
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
-import './WBLibrary2.sol';
+import './PNFTLibrary.sol';
 
 contract PersonalNFT is
     Initializable,
@@ -23,10 +23,7 @@ contract PersonalNFT is
   // For Opensea 2ndary sales, waiting for EIP2981. See
   // https://docs.opensea.io/docs/contract-level-metadata
   function contractURI() public view returns (string memory) {
-    return string(bytes.concat(
-      "https://wallburners.art/contract/",
-      bytes(name())
-    ));
+    return PNFTLibrary.contractURI(_dns, name());
   }
 
   event Mint(uint256 indexed tokenId, uint64 indexed editionId, uint32 rank);
@@ -34,6 +31,7 @@ contract PersonalNFT is
   bytes32 public constant BURN_OPERATOR_ROLE = keccak256("BURN_OPERATOR_ROLE");
 
   address payable private _payee;
+  string private _dns;
 
   /// @custom:oz-upgrades-unsafe-allow constructor
   constructor() initializer {}
@@ -41,6 +39,7 @@ contract PersonalNFT is
   function initialize(
     string calldata name,
     string calldata symbol,
+    string calldata dns,
     address payee
   ) public initializer {
     __Context_init_unchained();
@@ -55,6 +54,7 @@ contract PersonalNFT is
     _setupRole(DEFAULT_ADMIN_ROLE, _msgSender());
     _setupRole(BURN_OPERATOR_ROLE, _msgSender());
     _payee = payable(payee);
+    _dns = dns;
   }
 
   function _authorizeUpgrade(address newImplementation)
@@ -67,7 +67,7 @@ contract PersonalNFT is
     returns (string memory)
   {
     require(_exists(tokenId), "ERC721Metadata: tokenURI token !exists");
-    return WBLibrary2.uri(tokenId);
+    return PNFTLibrary.uri(_dns, name(), tokenId);
   }
 
   function _beforeTokenTransfer(
@@ -106,7 +106,7 @@ contract PersonalNFT is
     if (tokenExists) {
       currentOwner = ownerOf(tokenId);
     }
-    address signer = WBLibrary2.checkTokenAndGetSigner(
+    address signer = PNFTLibrary.checkTokenAndGetSigner(
       tokenId, price, owner, _msgSender(), deadline, cutAmount,
       cutAccount, signature,
       _domainSeparatorV4(), tokenExists, currentOwner
