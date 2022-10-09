@@ -63,37 +63,28 @@ module.exports = {
     // },
     // Useful for deploying to a public network.
     // NB: It's important to wrap the provider as a function.
-    rinkeby: {
+    goerli: {
       provider: () => new HDWalletProvider(
         'tip carry zebra fury fitness reason hamster squeeze clerk comic idea change',
-        `https://rinkeby.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265`,
+        `https://goerli.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265`,
       ),
-      network_id: 4,       // Ropsten's id
-      gas: 10000000,        // Ropsten has a lower block limit than mainnet
-      gasPrice: 1000000000,
+      network_id: 5,
+      //gas: 4465030,
+      gas: 4465030,
+      gasPrice: 10000000000,
     // confirmations: 2,    // # of confs to wait between deployments. (default: 0)
     // timeoutBlocks: 200,  // # of blocks before a deployment times out  (minimum/default: 50)
     // skipDryRun: true     // Skip dry run before migrations? (default: false for public nets )
     },
-    ropsten: {
+    sepolia: {
       provider: () => new HDWalletProvider(
         process.env.PRIVATE_KEY_HEX,
-        'wss://ropsten.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
+        'wss://sepolia.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
       ),
-      network_id: 3,       // Ropsten's id
-      gas: 5000000,        // 10M breaks gas limit, but 5 should be enough
-      gasPrice: 50000000000, // = 50 'gwei'
+      network_id: 11155111,       // Ropsten's id
+      //gas: 5000000,        // 10M breaks gas limit, but 5 should be enough
+      //gasPrice: 50000000000, // = 50 'gwei'
       confirmations: 3,
-    },
-    kintsugi: {
-      provider: () => new HDWalletProvider(
-        process.env.PRIVATE_KEY_HEX,
-        'https://rpc.kintsugi.themerge.dev/',
-      ),
-      network_id: 1337702,
-      gas: 10000000,        // 10M should be enough for our contracts
-      gasPrice: 50000000000, // = 50 'gwei'
-      confirmations: 4,
     },
     live: {
       provider: () => new HDWalletProvider(

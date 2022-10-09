@@ -1,10 +1,11 @@
-* Rinkeby:
+* INT was originally on Rinkeby but moved to Goerli post-merge:
   * Owner: 0x1CD148f4ee099DA7468eFf66E84adbA4a919D4Da
   * Burn operator: 0xC539A22A53743A2083cc8673730522cf765E7c66
-  * Migrations: 0x8C86Ee1B55a82d1a6aF1Fe20188752BC139f81bC
-  * Wallburners: 0x676B355504393ba0ECba6089A97d402f82751ceB
-  * ERC1967Proxy: 0x104aEB2137c49ABD70fBed82F614DCF5AeFD6480
-* Same private key used to deploy on Rinkeby and Ropsten:
+  * Migrations: 0xBDf8e9387FEEdf5a288f9572F24029E1d99B359C
+  * WBLibrary2: 0x9E4F8f9546a6A0e279Ec866EEbF86c4d729EC6A3
+  * Wallburners1_3: 0x24174C5AE4Ab1DDAdf6487f88c654fDd31157ADD
+  * ERC1967Proxy: 0x79851ecd5d55bBa1932DC92C6e49D1db9757b993
+* PREPROD was originally on Ropsten but moved to sepolia post-merge:
   * Owner: 0x914157B7B011B0eEBb60704A4AC3049B341Ad1E5
 * Mainnet:
   * Owner: 0x0695b373f7DFbFA0ac36449727d7B3D4b3F1B5A1
