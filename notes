@@ -31,4 +31,4 @@
   * DELETE FROM burn_purchase
   * DELETE FROM signed_copy
   * UPDATE burn SET owner_id=NULL, nft_id=NULL, contract_id=NULL
-  * UPDATE CONTRACT SET contract_addr=0x79851ecd5d55bBa1932DC92C6e49D1db9757b993 WHERE id = 1
+  * UPDATE contract SET contract_addr=0x79851ecd5d55bBa1932DC92C6e49D1db9757b993 WHERE id = 1
