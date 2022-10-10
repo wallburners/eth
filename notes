@@ -5,6 +5,7 @@
   * WBLibrary2: 0x9E4F8f9546a6A0e279Ec866EEbF86c4d729EC6A3
   * Wallburners1_3: 0x24174C5AE4Ab1DDAdf6487f88c654fDd31157ADD
   * ERC1967Proxy: 0x79851ecd5d55bBa1932DC92C6e49D1db9757b993
+  * 2ndary sales recipient addr: 0xfe3424C7150CED6800735641eaAd2C36DdcF148D
 * PREPROD was originally on Ropsten but moved to sepolia post-merge:
   * Owner: 0x914157B7B011B0eEBb60704A4AC3049B341Ad1E5
 * Mainnet:
@@ -15,3 +16,10 @@
   * WBLibrary2 contract: 0x70Ed8f26be4Fbde398E45303AAcFDb72713171cB
   * Wallburners1_3 contract: 0x12638ffc361611bed4232f45877AF0EFff8c6539
   * ERC1967Proxy contract: 0x81911bF1Df4c9a92f91a3482C9a73eD09426A0e0
+* When deploying a contract on a test env, you can reset the DB with:
+  * DELETE FROM pending_owner
+  * UPDATE pending_burn SET owner_id=null, owner_eth_addr=null
+  * DELETE FROM burn_purchase
+  * DELETE FROM signed_copy
+  * UPDATE burn SET owner_id=NULL, nft_id=NULL, contract_id=NULL
+  * UPDATE CONTRACT SET contract_addr=0x79851ecd5d55bBa1932DC92C6e49D1db9757b993 WHERE id = 1
