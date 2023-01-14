@@ -4,8 +4,11 @@
   * Migrations: 0xBDf8e9387FEEdf5a288f9572F24029E1d99B359C
   * WBLibrary2: 0x9E4F8f9546a6A0e279Ec866EEbF86c4d729EC6A3
   * Wallburners1_3: 0x24174C5AE4Ab1DDAdf6487f88c654fDd31157ADD
-  * ERC1967Proxy: 0x79851ecd5d55bBa1932DC92C6e49D1db9757b993
+  * ERC1967Proxy WBR: 0x79851ecd5d55bBa1932DC92C6e49D1db9757b993
   * 2ndary sales recipient addr: 0xfe3424C7150CED6800735641eaAd2C36DdcF148D
+  * PNFTLibrary: 0x676B355504393ba0ECba6089A97d402f82751ceB
+  * PersonalNFT for cameras-club: 0x104aEB2137c49ABD70fBed82F614DCF5AeFD6480
+  * ERC1967Proxy for cameras-club: 0x7a8040d44a827aF4D70b6dC51aFb6e8F004b08C1
 * PREPROD was originally on Ropsten but moved to sepolia post-merge:
   * Owner: 0x5eb881Cc5D8f73bAC0380e6b3b7861B79123a2c4
   * Burn operator: 0x5eAB4bcD7B8ddd345397bF57415bbfd902b1db70
@@ -14,8 +17,8 @@
   * Wallburners1_3: 0x0c3dfA2F64A635D0111623ce5AF7522ba5b37fa5
   * ERC1967Proxy WBR: 0x5647f8a356CBF53500c4FeA99EE88734D6235BDa
   * PNFTLibrary: 0xE7c3B9ADDC31F571dD741481162C6b629f6dADf2
-  * PersonalNFT: 0x9dF87253eE87a9E9384944c8093a0d5131b63385
-  * ERC1967Proxy PNFT: 0x932e5bAC7E28501C8a1401388A6451a7Eedc2e5A
+  * PersonalNFT for Perrotin: 0x9dF87253eE87a9E9384944c8093a0d5131b63385
+  * ERC1967Proxy for Perrotin: 0x932e5bAC7E28501C8a1401388A6451a7Eedc2e5A
   * 2ndary sales recipient addr: 0x5e60a9fB24Ca02F6A1AE5A5D01b314fEA7946311
 * Mainnet:
   * Owner: 0x0695b373f7DFbFA0ac36449727d7B3D4b3F1B5A1
@@ -24,7 +27,7 @@
   * Migrations contract: 0x185D489659B0107de85C5CB7A9b25E8a0DDC7b0b
   * WBLibrary2 contract: 0x70Ed8f26be4Fbde398E45303AAcFDb72713171cB
   * Wallburners1_3 contract: 0x12638ffc361611bed4232f45877AF0EFff8c6539
-  * ERC1967Proxy contract: 0x81911bF1Df4c9a92f91a3482C9a73eD09426A0e0
+  * ERC1967Proxy WBR: 0x81911bF1Df4c9a92f91a3482C9a73eD09426A0e0
 * When deploying a contract on a test env, you can reset the DB with:
   * DELETE FROM pending_owner
   * UPDATE pending_burn SET owner_id=null, owner_eth_addr=null
@@ -32,3 +35,8 @@
   * DELETE FROM signed_copy
   * UPDATE burn SET owner_id=NULL, nft_id=NULL, contract_id=NULL
   * UPDATE contract SET contract_addr=0x79851ecd5d55bBa1932DC92C6e49D1db9757b993 WHERE id = 1
+* To register a new contract:
+  * INSERT INTO contract
+      (id, contract_addr, name, dns, secondary_sales_addr, contract_type) VALUES
+      (2, 0xERC1967_address, '99CamerasClub', 'mp.99cameras.club',
+       0x2ndary_sales_addr, 'PNFT');

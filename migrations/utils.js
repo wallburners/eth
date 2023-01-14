@@ -8,4 +8,9 @@ async function hasLiveCode(contract) {
     return false;
   }
 }
-module.exports = { hasLiveCode };
+
+function netLookup(config, key) {
+  return config[key] ?? config[`${key.replace('-fork','')}`];
+}
+
+module.exports = { hasLiveCode, netLookup };

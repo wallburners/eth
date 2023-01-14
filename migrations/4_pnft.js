@@ -4,6 +4,8 @@ const PNFTLibrary = artifacts.require("PNFTLibrary");
 const fs = require('fs');
 
 module.exports = async function (deployer, network, accounts) {
+  // DEPLOY only in dev.
+  if (network !== 'develop') { return; }
   let proxy;
   await deployer.deploy(PNFTLibrary);
   await deployer.link(PNFTLibrary, PersonalNFT);
