@@ -1,24 +1,38 @@
 
-module.exports = async function(callback) {
-  let account;
-  let next = false;
-  process.argv.forEach((a) => {
-    if (a === 'grantburnoprole.js') {
-      next = true;
-    } else if (next) {
-      account = a;
-      next = false;
-    }
+async function pnftContract(address) {
+  const pnft = artifacts.require('PersonalNFT');
+  console.log('getting contract');
+  const contract = await new Promise((res) => {
+    pnft.at(address).then((v) => res(v));
   });
+  console.log('GOT contract');
+  return contract;
+}
+
+module.exports = async function(callback) {
+  let i;
+  for (i = 0; i < process.argv.length; i++) {
+    if (process.argv[i] === 'grantburnoprole.js') {
+      i++;
+      break;
+    }
+  }
+  const account = process.argv[i];
+  const address = process.argv[i + 1];
   try {
-    const Wallburners = artifacts.require('Wallburners1_3');
-    const wb = await Wallburners.deployed();
-    const role = await wb.BURN_OPERATOR_ROLE.call();
+    let contract;
+    if (address) {
+      contract = await pnftContract(address);
+    } else {
+      const wb = await artifacts.require('Wallburners1_3');
+      contract = await wb.deployed();
+    }
+    const role = await contract.BURN_OPERATOR_ROLE.call();
     console.log('Checking role');
-    const hasRole = await wb.hasRole(role, account);
+    const hasRole = await contract.hasRole(role, account);
     if (!hasRole) {
       console.log('Granting account', account, 'burn op role');
-      await wb.grantRole(role, account);
+      await contract.grantRole(role, account);
       console.log('Granted !!!');
     } else {
       console.log(account, 'already has role burn op');
