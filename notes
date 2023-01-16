@@ -20,6 +20,8 @@
   * PersonalNFT for Perrotin: 0x9dF87253eE87a9E9384944c8093a0d5131b63385
   * ERC1967Proxy for Perrotin: 0x932e5bAC7E28501C8a1401388A6451a7Eedc2e5A
   * 2ndary sales recipient addr: 0x5e60a9fB24Ca02F6A1AE5A5D01b314fEA7946311
+  * PersonalNFT for cameras-club: 0x1A381204c90ebd2C218402008276158caAb764D5
+  * ERC1967Proxy for cameras-club: 0x480946e90f63434Af6304EFC86B3e8F43cAe3D00
 * Mainnet:
   * Owner: 0x0695b373f7DFbFA0ac36449727d7B3D4b3F1B5A1
   * Burn operator: 0x505CC2ab2723c4Ae90AB440043314D6a6B6e3Fce
@@ -35,8 +37,18 @@
   * DELETE FROM signed_copy
   * UPDATE burn SET owner_id=NULL, nft_id=NULL, contract_id=NULL
   * UPDATE contract SET contract_addr=0x79851ecd5d55bBa1932DC92C6e49D1db9757b993 WHERE id = 1
+* Deploy smart contract:
+  > read PRIVATE_KEY_HEX
+  > export PRIVATE_KEY_HEX
+  > npx truffle console --network sepolia
+  truffle(sepolia)> migrate --dry-run
+  truffle(sepolia)> migrate
+  > npx truffle exec --network sepolia grantburnoprole.js 0xACCOUNT 0xPROXY_ADDR
 * To register a new contract:
   * INSERT INTO contract
       (id, contract_addr, name, dns, secondary_sales_addr, contract_type) VALUES
-      (2, 0xERC1967_address, '99CamerasClub', 'mp.99cameras.club',
+      (2, 0xPROXY_ADDR, '99CamerasClub', 'mp.99cameras.club',
        0x2ndary_sales_addr, 'PNFT');
+* When a PersonalNFT has been deployed on a network, to deploy another one,
+  you need to remove it from build/contracts/PersonalNFT.json but also from
+  .openzeppelin/NETWORK.json

@@ -17,6 +17,10 @@ module.exports = async function(callback) {
       break;
     }
   }
+  if (process.argv.length !== i + 2) {
+    callback('Usage: grantburnoprole.js 0xACCOUNT 0xCONTRACT_ADDR');
+    return;
+  }
   const account = process.argv[i];
   const address = process.argv[i + 1];
   try {
