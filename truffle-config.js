@@ -91,8 +91,8 @@ module.exports = {
         'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
       ),
       network_id: 1,
-      gas: 5000000, // 5M should be enough
-      gasPrice: 41000000000, // = 41 'gwei'
+      //gas: 5000000, // 5M should be enough
+      //gasPrice: 41000000000, // = 41 'gwei'
       confirmations: 4,
     },
 
