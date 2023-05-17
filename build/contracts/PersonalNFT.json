@@ -42811,14 +42811,6 @@
     "version": "0.8.17+commit.8df45f5f.Emscripten.clang"
   },
   "networks": {
-    "5": {
-      "events": {},
-      "links": {
-        "PNFTLibrary": "0x676B355504393ba0ECba6089A97d402f82751ceB"
-      },
-      "address": "0xf2E987CaA83b2E70dFBcBc88cb2c33024D3C0227",
-      "transactionHash": "0xa792807d5e526ec5e5a915306c6c2c8fb25cc8aaf75046947bc529a46761b573"
-    },
     "5777": {
       "events": {},
       "links": {
