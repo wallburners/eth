@@ -7,8 +7,8 @@
       "kind": "uups"
     },
     {
-      "address": "0x7a8040d44a827aF4D70b6dC51aFb6e8F004b08C1",
-      "txHash": "0x83d0dd4941807de6b322e1b7ed377b43b98c81fa4099fe32c8a68f1004a9a260",
+      "address": "0xf2E987CaA83b2E70dFBcBc88cb2c33024D3C0227",
+      "txHash": "0xa0912dce579ab204cd4fddf0c27258e4d852d1ce0a10145ba94ba18d232a99a2",
       "kind": "uups"
     }
   ],
@@ -202,8 +202,8 @@
       }
     },
     "c2837fba56877a449e64ca43069021aef7f10abecd1535522ab370f42349fcdd": {
-      "address": "0x104aEB2137c49ABD70fBed82F614DCF5AeFD6480",
-      "txHash": "0xef310d705eea419ae0455aff0ae273d53db7f78f4c014f0f34acae632d62d6c2",
+      "address": "0x58621A69E0AF040E69748FF60A27ad59ec68dcae",
+      "txHash": "0xa792807d5e526ec5e5a915306c6c2c8fb25cc8aaf75046947bc529a46761b573",
       "layout": {
         "storage": [
           {
