@@ -36,7 +36,10 @@ module.exports = async function(callback) {
     const hasRole = await contract.hasRole(role, account);
     if (!hasRole) {
       console.log('Granting account', account, 'burn op role');
-      await contract.grantRole(role, account);
+      // Get owner of contract
+      const from = contract.constructor.currentProvider.addresses[1] ??
+        contract.constructor.currentProvider.addresses[0];
+      await contract.grantRole(role, account, {from});
       console.log('Granted !!!');
     } else {
       console.log(account, 'already has role burn op');

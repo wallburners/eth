@@ -25,11 +25,17 @@ module.exports = async function (deployer, network, accounts) {
     sepolia: '0x1919F385e763e1dcc7cA0DFE3912799F5AC9CE38',
     live: '0x1919F385e763e1dcc7cA0DFE3912799F5AC9CE38',
   }, network);
+  const unboundedDeploy = deployer.deploy;
+  const boundedDeploy = unboundedDeploy.bind(deployer);
+  deployer.deploy = (contract, ...args) => {
+    return boundedDeploy(contract, ...args, { from: accounts[1] });
+  };
   proxy = await deployProxy(
     PersonalNFT,
     ["Moonspace", "MNSPC", `${prefix}moonspace.io`, secondary],
     { deployer, kind: "uups", unsafeAllow: [ 'external-library-linking' ]},
   );
+  deployer.deploy = boundedDeploy;
   if (network === 'develop') {
     fs.writeFileSync('/var/share/moonspace.addr', proxy.address);
   }

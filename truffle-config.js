@@ -76,20 +76,26 @@ module.exports = {
     // skipDryRun: true     // Skip dry run before migrations? (default: false for public nets )
     },
     sepolia: {
-      provider: () => new HDWalletProvider(
-        process.env.PRIVATE_KEY_HEX,
-        'wss://sepolia.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
-      ),
+      provider: () => new HDWalletProvider({
+        privateKeys: [
+          process.env.PRIVATE_KEY_HEX,
+          process.env.OWNER_PRIVATE_KEY_HEX ?? process.env.PRIVATE_KEY_HEX,
+        ],
+        providerOrUrl: 'wss://sepolia.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
+      }),
       network_id: 11155111,       // Ropsten's id
       //gas: 5000000,        // 10M breaks gas limit, but 5 should be enough
       //gasPrice: 50000000000, // = 50 'gwei'
       confirmations: 3,
     },
     live: {
-      provider: () => new HDWalletProvider(
-        process.env.PRIVATE_KEY_HEX,
-        'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
-      ),
+      provider: () => new HDWalletProvider({
+        privateKeys: [
+          process.env.PRIVATE_KEY_HEX,
+          process.env.OWNER_PRIVATE_KEY_HEX ?? process.env.PRIVATE_KEY_HEX,
+        ],
+        providerOrUrl: 'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
+      }),
       network_id: 1,
       //gas: 5000000, // 5M should be enough
       //gasPrice: 41000000000, // = 41 'gwei'
