@@ -25,8 +25,11 @@
   * 2ndary sales recipient addr: 0x5e60a9fB24Ca02F6A1AE5A5D01b314fEA7946311
   * PersonalNFT for cameras-club: 0x1A381204c90ebd2C218402008276158caAb764D5
   * ERC1967Proxy for cameras-club: 0x480946e90f63434Af6304EFC86B3e8F43cAe3D00
-  * Owner for Moonspace: 0xCc4Fb440123848f52FE02668Ee68b7694C624738
-
+  * Moonspace:
+    * Owner: 0xCc4Fb440123848f52FE02668Ee68b7694C624738
+    * PersonalNFT: 0x3E48C6Ac3303d0651abab6A93b1Ec504A137b10C
+    * ERC1967Proxy: 0x7D0067fb53eec36ffa54ac2B784f04e0a68e89C4
+    * 2ndary sales addr: 0x1919F385e763e1dcc7cA0DFE3912799F5AC9CE38
 * Mainnet:
   * Owner: 0x0695b373f7DFbFA0ac36449727d7B3D4b3F1B5A1
   * Burn operator: 0x505CC2ab2723c4Ae90AB440043314D6a6B6e3Fce
@@ -46,8 +49,12 @@
   * UPDATE burn SET owner_id=NULL, nft_id=NULL, contract_id=NULL
   * UPDATE contract SET contract_addr=0x79851ecd5d55bBa1932DC92C6e49D1db9757b993 WHERE id = 1
 * Deploy smart contract (PRIVATE_KEY_HEX is ignored on int):
+  > Create file migrations/XX_BRAND.js setting secodnary addresses, symbols,
+    domains, etc.
   > read PRIVATE_KEY_HEX
   > export PRIVATE_KEY_HEX
+  > read OWNER_PRIVATE_KEY_HEX
+  > export OWNER_PRIVATE_KEY_HEX
   > npx truffle console --network sepolia
   truffle(sepolia)> migrate --dry-run
   truffle(sepolia)> migrate
@@ -60,4 +67,5 @@
 * When a PersonalNFT has been deployed on a network, to deploy another one,
   you need to remnve it from build/contracts/PersonalNFT.json but also from
   .openzeppelin/NETWORK.json (if not, you get a new proxy pointing to the old
-  implementation).
+  implementation). Reco is to commit those files with the values added
+  during deployment, then remove the changes and commit back a "clean" version.
