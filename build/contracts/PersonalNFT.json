@@ -42818,14 +42818,6 @@
       },
       "address": "0x6Ef847C85EF30f275B96c91dbcd8482Dd4bEE64d",
       "transactionHash": "0x65af7085a693ffd4a45e28b12dc56ddefcd964841b1ee84f0dccce0e4b39bce4"
-    },
-    "11155111": {
-      "events": {},
-      "links": {
-        "PNFTLibrary": "0xE7c3B9ADDC31F571dD741481162C6b629f6dADf2"
-      },
-      "address": "0x7D0067fb53eec36ffa54ac2B784f04e0a68e89C4",
-      "transactionHash": "0x2d2373bb36e21b79b82252008462b42ffd8cf4c2cb8c5a435c194087ff81a1ba"
     }
   },
   "schemaVersion": "3.4.4",
