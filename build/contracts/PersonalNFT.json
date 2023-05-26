@@ -42811,14 +42811,6 @@
     "version": "0.8.17+commit.8df45f5f.Emscripten.clang"
   },
   "networks": {
-    "1": {
-      "events": {},
-      "links": {
-        "PNFTLibrary": "0x91396521841A20E1a54fC2b73D97578fbcabd897"
-      },
-      "address": "0x682fEE5fE02b7cACcE8438D1C3D2F79103769CAa",
-      "transactionHash": "0x8d9d6b1e621264304ef61038c58dfc5a29c680d856aa3b5aafaed2cd80826fd0"
-    },
     "5777": {
       "events": {},
       "links": {
@@ -42829,7 +42821,7 @@
     }
   },
   "schemaVersion": "3.4.4",
-  "updatedAt": "2023-05-26T21:46:52.105Z",
+  "updatedAt": "2023-05-18T08:13:06.876Z",
   "networkType": "ethereum",
   "devdoc": {
     "kind": "dev",
