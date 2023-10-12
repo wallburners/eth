@@ -1,0 +1,32 @@
+const DEF = '7c56f45a6877ec96ec1b056ba4d1b0fddb50aa9baf4acbd6df3cd30bcc6b4ce5';
+module.exports = {
+  defaultNetwork: "hardhat",
+  networks: {
+    goerli: {
+      accounts: {
+        mnemonic: 'tip carry zebra fury fitness reason hamster squeeze clerk comic idea change',
+      },
+      url: `https://goerli.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265`,
+      chainId: 5,
+    },
+    sepolia: {
+      accounts: [
+        process.env.PRIVATE_KEY_HEX ?? DEF,
+        process.env.OWNER_PRIVATE_KEY_HEX ?? process.env.PRIVATE_KEY_HEX ?? DEF,
+      ],
+      url: 'wss://sepolia.infura.io/ws/v3/ef3b43fd25fd49b2af6eac021cf5f265',
+      chainId: 11155111,       // Ropsten's id
+    },
+    live: {
+      accounts: [
+        process.env.PRIVATE_KEY_HEX ?? DEF,
+        process.env.OWNER_PRIVATE_KEY_HEX ?? process.env.PRIVATE_KEY_HEX ?? DEF,
+      ],
+      url: 'wss://mainnet.infura.io/ws/v3/f5987a8cc31f4cbf85109774f163904d',
+      chainId: 1,
+    },
+  },
+  solidity: {
+    version: "0.8.17",
+  },
+};

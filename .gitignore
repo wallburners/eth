@@ -8,3 +8,4 @@ build/contracts/*.json
 node_modules
 wb.addr
 .openzeppelin/unknown-*
+cache/
