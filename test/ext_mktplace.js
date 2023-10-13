@@ -1,50 +1,71 @@
-const Wallburners = artifacts.require("Wallburners1_3");
-const ExtMarketplace = artifacts.require("ExtMarketplace");
+const { assert } = require('chai');
 
-async function costInEth(txReceipt) {
-  const gas = web3.utils.toBN(txReceipt.receipt.gasUsed);
-  const tx = await web3.eth.getTransaction(txReceipt.tx);
-  return web3.utils.toBN(tx.gasPrice).mul(gas);
+async function costInEth(tx) {
+  const txReceipt = await tx.wait();
+  const res = txReceipt.fee;
+  return res;
 }
 
-async function showBalance(account, name) {
-  let balance = web3.utils.toBN(await web3.eth.getBalance(account));
-  console.log((name ? name : account) + ' balance is : ' + balance);
+async function getBalance(signer) {
+  const res = await signer.provider.getBalance(signer);
+  return res;
 }
 
+describe("ExtMarketplace", async () => {
+  let wb, accounts, opensea;
 
-contract("ExtMarketplace", async accounts => {
+  before(async () => {
+    accounts = await ethers.getSigners();
+    let factory = await ethers.deployContract("WBLibrary2");
+    const WBLibrary2 = await factory.waitForDeployment();
+    factory = await ethers.getContractFactory("Wallburners1_3", {
+      libraries: {
+        WBLibrary2: await WBLibrary2.getAddress(),
+      }
+    });
+    wb = await (await upgrades.deployProxy(
+      factory,
+      [],
+      { unsafeAllow: ["external-library-linking"] },
+    )).waitForDeployment();
+    factory = await ethers.deployContract(
+      "ExtMarketplace",
+      [await wb.getAddress()],
+    );
+    opensea = await factory.waitForDeployment();
+  });
 
   it("A normal transfer should work", async () => {
-    const wb = await Wallburners.deployed();
-    const opensea = await ExtMarketplace.deployed();
     const mintTx = await wb.mint(3, 2);
-    const tokenId = mintTx.logs[0].args.tokenId.toNumber();
+    const tokenId = (await mintTx.wait()).logs[0].args[0];
     const buyer = accounts[1];
     const seller = accounts[0];
     let owner = await wb.ownerOf(tokenId);
-    assert.equal(owner, seller);
-    let balanceSeller = web3.utils.toBN(await web3.eth.getBalance(seller));
-    let balanceBuyer = web3.utils.toBN(await web3.eth.getBalance(buyer));
-    const price = web3.utils.toBN(web3.utils.toWei('5'));
-    const val = price.add(web3.utils.toWei(web3.utils.toBN('0'), 'wei'));
-    const appTx = await wb.approve(opensea.address, tokenId, {from: owner});
+    assert.equal(owner, seller.address);
+    let balanceSeller = await getBalance(seller);
+    let balanceBuyer = await getBalance(buyer);
+    const price = ethers.parseUnits('5');
+    const appTx = await wb.connect(seller).approve(
+      await opensea.getAddress(),
+      tokenId,
+    );
     const costApp = await costInEth(appTx);
 
-    const buyTx = await opensea.buyFrom(seller, tokenId,
-	                                {from: buyer, value : price});
+    const buyTx = await opensea.connect(buyer).buyFrom(
+      seller,
+      tokenId,
+      { value: price },
+    );
     const cost = await costInEth(buyTx);
-    balanceBuyer = web3.utils.toBN(balanceBuyer).sub(cost);
-    balanceSeller = web3.utils.toBN(balanceSeller).sub(costApp);
+    balanceBuyer -= cost;
+    balanceSeller -= costApp;
 
-    let balanceAfterBuyer = await web3.eth.getBalance(buyer);
-    let balanceAfterSeller = await web3.eth.getBalance(owner);
-    assert.equal(balanceSeller.add(price).toString(), balanceAfterSeller,
-                 "Unexpected balance for seller");
-    assert.equal(balanceBuyer.sub(val).toString(), balanceAfterBuyer,
-                 "Unexpected balance for buyer");
+    const balanceAfterBuyer = await getBalance(buyer);
+    const balanceAfterSeller = await getBalance(seller);
+    assert.equal(balanceSeller + price, balanceAfterSeller);
+    assert.equal(balanceBuyer - price, balanceAfterBuyer);
     owner = await wb.ownerOf(tokenId);
-    assert.equal(owner, buyer);
+    assert.equal(owner, buyer.address);
   });
 
 });

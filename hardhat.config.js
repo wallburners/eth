@@ -1,3 +1,6 @@
+require("@nomicfoundation/hardhat-toolbox");
+require('@openzeppelin/hardhat-upgrades');
+
 const DEF = '7c56f45a6877ec96ec1b056ba4d1b0fddb50aa9baf4acbd6df3cd30bcc6b4ce5';
 module.exports = {
   defaultNetwork: "hardhat",
