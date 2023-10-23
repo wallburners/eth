@@ -55,23 +55,12 @@
   * UPDATE burn SET owner_id=NULL, nft_id=NULL, contract_id=NULL
   * UPDATE contract SET contract_addr=0x79851ecd5d55bBa1932DC92C6e49D1db9757b993 WHERE id = 1
 * Deploy smart contract (PRIVATE_KEY_HEX is ignored on int):
-  > Create file migrations/XX_BRAND.js setting secodnary addresses, symbols,
-    domains, etc.
   > read PRIVATE_KEY_HEX
   > export PRIVATE_KEY_HEX
-  > read OWNER_PRIVATE_KEY_HEX
-  > export OWNER_PRIVATE_KEY_HEX
-  > npx truffle console --network sepolia
-  truffle(sepolia)> migrate --dry-run
-  truffle(sepolia)> migrate
-  > npx truffle exec --network sepolia grantburnoprole.js 0xACCOUNT 0xPROXY_ADDR
+  > npx hardhat deploy --network sepolia 99CamerasClub 99CAMS pp.99cameras.club, 0x2ndary_sales_addr
+  > npx hardhat grantburnop --network sepolia 0xPROXY_ADDR 0xACCOUNT
 * To register a new contract:
   * INSERT INTO contract
       (id, contract_addr, name, dns, secondary_sales_addr, contract_type) VALUES
       (2, 0xPROXY_ADDR, '99CamerasClub', 'mp.99cameras.club',
        0x2ndary_sales_addr, 'PNFT');
-* When a PersonalNFT has been deployed on a network, to deploy another one,
-  you need to remnve it from build/contracts/PersonalNFT.json but also from
-  .openzeppelin/NETWORK.json (if not, you get a new proxy pointing to the old
-  implementation). Reco is to commit those files with the values added
-  during deployment, then remove the changes and commit back a "clean" version.
