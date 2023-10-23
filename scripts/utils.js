@@ -1,16 +1,22 @@
-async function hasLiveCode(contract) {
-  if (contract.networks[contract.network_id] === undefined) {
-    // Network unheard of => it's not deployed
-    return false;
-  }
-  const liveCode = await contract.interfaceAdapter.getCode(contract.address);
-  if (liveCode === '0x') {
-    return false;
-  }
+async function deployPNFT(name, symbol, dns, secondarySalesAddress, signer) {
+  let factory = await ethers.deployContract("PNFTLibrary", signer);
+  const PNFTLibrary = await factory.waitForDeployment();
+  factory = await ethers.getContractFactory("PersonalNFT", {
+    libraries: {
+      PNFTLibrary: await PNFTLibrary.getAddress(),
+    },
+    signer,
+  });
+  const pnft = await (await upgrades.deployProxy(
+    factory,
+    [name, symbol, dns, secondarySalesAddress],
+    { kind: 'uups', unsafeAllow: ["external-library-linking"] },
+  )).waitForDeployment();
+  return pnft;
 }
 
 function netLookup(config, key) {
-  return config[key] ?? config[`${key.replace('-fork','')}`];
+  return config[key];
 }
 
-module.exports = { hasLiveCode, netLookup };
+module.exports = { deployPNFT, netLookup };

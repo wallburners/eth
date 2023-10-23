@@ -6,6 +6,6 @@ build/contracts/*.json
 !build/contracts/PNFTLibrary.json
 !build/contracts/PersonalNFT.json
 node_modules
-wb.addr
+artifacts
 .openzeppelin/unknown-*
 cache/
