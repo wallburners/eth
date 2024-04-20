@@ -15,19 +15,19 @@ module.exports = {
       url: 'http://localhost:8545',
       chainId: 31337,
     },
-    goerli: {
+    integration: {
       accounts: {
         mnemonic: 'tip carry zebra fury fitness reason hamster squeeze clerk comic idea change',
       },
-      url: `https://goerli.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265`,
-      chainId: 5,
+      url: `https://sepolia.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265`,
+      chainId: 11155111,
     },
-    sepolia: {
+    preprod: {
       accounts: [
         process.env.PRIVATE_KEY_HEX ?? DEF,
       ],
       url: 'https://sepolia.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265',
-      chainId: 11155111,       // Ropsten's id
+      chainId: 11155111,
     },
     live: {
       accounts: [

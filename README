@@ -1,0 +1,17 @@
+* Deploy smart contract (PRIVATE_KEY_HEX is ignored on int):
+  > read PRIVATE_KEY_HEX
+  > export PRIVATE_KEY_HEX
+  > npx hardhat deploy --network preprod 99CamerasClub 99CAMS pp.99cameras.club, 0x2ndary_sales_addr
+  > npx hardhat grantburnop --network preprod 0xPROXY_ADDR 0xACCOUNT
+* To register a new contract:
+  * INSERT INTO contract
+      (id, contract_addr, name, dns, secondary_sales_addr, contract_type) VALUES
+      (2, 0xPROXY_ADDR, '99CamerasClub', 'mp.99cameras.club',
+       0x2ndary_sales_addr, 'PNFT');
+* When deploying a contract on a test env, you can reset the DB with:
+  * DELETE FROM pending_owner
+  * UPDATE pending_burn SET owner_id=null, owner_eth_addr=null
+  * DELETE FROM burn_purchase
+  * DELETE FROM signed_copy
+  * UPDATE burn SET owner_id=NULL, nft_id=NULL, contract_id=NULL
+  * UPDATE contract SET contract_addr=0x79851ecd5d55bBa1932DC92C6e49D1db9757b993 WHERE id = 1

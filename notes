@@ -1,17 +1,18 @@
-* INT was originally on Rinkeby but moved to Goerli post-merge:
+* INT was originally on Rinkeby but moved to Goerli post-merge then Sepolia:
   * Owner: 0x1CD148f4ee099DA7468eFf66E84adbA4a919D4Da
   * Burn operator: 0xC539A22A53743A2083cc8673730522cf765E7c66
-  * Migrations: 0xBDf8e9387FEEdf5a288f9572F24029E1d99B359C
-  * WBLibrary2: 0x9E4F8f9546a6A0e279Ec866EEbF86c4d729EC6A3
-  * Wallburners1_3: 0x24174C5AE4Ab1DDAdf6487f88c654fDd31157ADD
-  * ERC1967Proxy WBR: 0x79851ecd5d55bBa1932DC92C6e49D1db9757b993
-  * 2ndary sales recipient addr: 0xfe3424C7150CED6800735641eaAd2C36DdcF148D
-  * PNFTLibrary: 0x676B355504393ba0ECba6089A97d402f82751ceB
-  * PersonalNFT for cameras-club: 0x104aEB2137c49ABD70fBed82F614DCF5AeFD6480
-  * ERC1967Proxy for cameras-club: 0x7a8040d44a827aF4D70b6dC51aFb6e8F004b08C1
+  * WBR 2ndary sales: 0xC539A22A53743A2083cc8673730522cf765E7c66
+  * PNFTLibrary: 0xBDf8e9387FEEdf5a288f9572F24029E1d99B359C
+  * PersonalNFT for WBR: 0xf299Ce7B47BF2666e17e016cd38115Df6dBe0aAa
+  * ERC1967Proxy for WBR: 0x666d710dcD4e26047e72846Caf8473351327e371
+  * 99CAMS 2ndary sales: 0xfe3424C7150CED6800735641eaAd2C36DdcF148D
+  * PNFTLibrary for 99CAMS: 0x24174C5AE4Ab1DDAdf6487f88c654fDd31157ADD
+  * PersonalNFT for 99CAMS: 0x79851ecd5d55bBa1932DC92C6e49D1db9757b993
+  * ERC1967Proxy for 99CAMS: 0x1355235bB4224A40E3B84321D073358601524c64
   * 2ndary sales addr for Moonspace: 0x1919F385e763e1dcc7cA0DFE3912799F5AC9CE38
-  * PersonalNFT for Moonspace: 0x58621A69E0AF040E69748FF60A27ad59ec68dcae
-  * ERC1967Proxy for Moonspace: 0xf2E987CaA83b2E70dFBcBc88cb2c33024D3C0227
+  * PNFTLibrary for Moonspace: 0xe11439Eedf448DF27ffa57BbfBfCB010156a7af2
+  * PersonalNFT for Moonspace: 0x1054b16F644Bd270bf86281E23BCa98430e4DC60
+  * ERC1967Proxy for Moonspace: 0xD4e355C41A9dCFE4050857672e60a458a2862337
 * PREPROD was originally on Ropsten but moved to sepolia post-merge:
   * Owner: 0x5eb881Cc5D8f73bAC0380e6b3b7861B79123a2c4
   * Burn operator: 0x5eAB4bcD7B8ddd345397bF57415bbfd902b1db70
@@ -47,20 +48,3 @@
     * PersonalNFT: 0x7D0067fb53eec36ffa54ac2B784f04e0a68e89C4
     * ERC1967Proxy: 0x682fEE5fE02b7cACcE8438D1C3D2F79103769CAa
     * 2ndary sales addr: 0x1919F385e763e1dcc7cA0DFE3912799F5AC9CE38
-* When deploying a contract on a test env, you can reset the DB with:
-  * DELETE FROM pending_owner
-  * UPDATE pending_burn SET owner_id=null, owner_eth_addr=null
-  * DELETE FROM burn_purchase
-  * DELETE FROM signed_copy
-  * UPDATE burn SET owner_id=NULL, nft_id=NULL, contract_id=NULL
-  * UPDATE contract SET contract_addr=0x79851ecd5d55bBa1932DC92C6e49D1db9757b993 WHERE id = 1
-* Deploy smart contract (PRIVATE_KEY_HEX is ignored on int):
-  > read PRIVATE_KEY_HEX
-  > export PRIVATE_KEY_HEX
-  > npx hardhat deploy --network sepolia 99CamerasClub 99CAMS pp.99cameras.club, 0x2ndary_sales_addr
-  > npx hardhat grantburnop --network sepolia 0xPROXY_ADDR 0xACCOUNT
-* To register a new contract:
-  * INSERT INTO contract
-      (id, contract_addr, name, dns, secondary_sales_addr, contract_type) VALUES
-      (2, 0xPROXY_ADDR, '99CamerasClub', 'mp.99cameras.club',
-       0x2ndary_sales_addr, 'PNFT');
