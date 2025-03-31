@@ -8,12 +8,30 @@ const DEF = '7c56f45a6877ec96ec1b056ba4d1b0fddb50aa9baf4acbd6df3cd30bcc6b4ce5';
 module.exports = {
   defaultNetwork: "hardhat",
   networks: {
+    hardhat: {
+      //  Run npx hardhat node with a different chainId
+      chainId: Number(process.env.CHAIN_ID ?? 31337)
+    },
     dev: {
       accounts: [
         process.env.PRIVATE_KEY_HEX ?? DEF,
       ],
       url: 'http://localhost:8545',
       chainId: 31337,
+    },
+    "dev-polygon": {
+      accounts: {
+        mnemonic: 'test test test test test test test test test test test junk',
+      },
+      url: 'http://localhost:8546',
+      chainId: 31338,
+    },
+    "integration-polygon": {
+      accounts: {
+        mnemonic: 'tip carry zebra fury fitness reason hamster squeeze clerk comic idea change',
+      },
+      url: `https://amoy.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265`,
+      chainId: 11155111,
     },
     integration: {
       accounts: {
