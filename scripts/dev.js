@@ -71,6 +71,12 @@ async function fundBurnOp() {
   await grantBurnOp(moonspace);
   fs.writeFileSync('/var/share/moonspace.addr', await moonspace.getAddress());
   await fundBurnOp();
+  factory = await ethers.deployContract("CheckTokenTest", signers[1]);
+  const checkTokenTest = await factory.waitForDeployment();
+  fs.writeFileSync(
+    '/var/share/checkTokenTest.addr',
+    await checkTokenTest.getAddress(),
+  );
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;
