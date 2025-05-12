@@ -19,15 +19,15 @@ async function fundBurnOp() {
 
 ( async () => {
   const signers = await ethers.getSigners();
-  const nftbook = await deployPNFT(
+  const papier3 = await deployPNFT(
     "NFTBook",
     "NFTBOOK",
-    `dev.nftbook.be`,
+    `dev.papier3.be`,
     '0xBcd4042DE499D14e55001CcbB24a551F3b954096',
     signers[1],
   );
-  await grantBurnOp(nftbook);
-  fs.writeFileSync('/var/share/nftbook.addr', await nftbook.getAddress());
+  await grantBurnOp(papier3);
+  fs.writeFileSync('/var/share/papier3.addr', await papier3.getAddress());
   await fundBurnOp();
 })().catch((error) => {
   console.error(error);

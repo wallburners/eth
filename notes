@@ -13,6 +13,11 @@
   * PNFTLibrary for Moonspace: 0xe11439Eedf448DF27ffa57BbfBfCB010156a7af2
   * PersonalNFT for Moonspace: 0x1054b16F644Bd270bf86281E23BCa98430e4DC60
   * ERC1967Proxy for Moonspace: 0xD4e355C41A9dCFE4050857672e60a458a2862337
+  * Papier3:
+    * Owner: 0x1CD148f4ee099DA7468eFf66E84adbA4a919D4Da
+    * PersonalNFT: 0xBDf8e9387FEEdf5a288f9572F24029E1d99B359C
+    * ERC1967Proxy: 0x666d710dcD4e26047e72846Caf8473351327e371
+    * 2ndary sales addr: 0xA7Aad947DE98A31114424274e85d46a717EFfdCB
 * PREPROD was originally on Ropsten but moved to sepolia post-merge:
   * Owner: 0x5eb881Cc5D8f73bAC0380e6b3b7861B79123a2c4
   * Burn operator: 0x5eAB4bcD7B8ddd345397bF57415bbfd902b1db70

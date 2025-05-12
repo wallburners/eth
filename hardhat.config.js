@@ -9,6 +9,12 @@ module.exports = {
   defaultNetwork: "hardhat",
   networks: {
     hardhat: {
+      //  If not, tests get stuck waiting for "confirmation" (block after tx)
+      mining: {
+        auto: true,
+        interval: 500,
+      },
+      throwOnTransactionFailures: true,
       //  Run npx hardhat node with a different chainId
       chainId: Number(process.env.CHAIN_ID ?? 31337)
     },
@@ -30,8 +36,8 @@ module.exports = {
       accounts: {
         mnemonic: 'tip carry zebra fury fitness reason hamster squeeze clerk comic idea change',
       },
-      url: `https://amoy.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265`,
-      chainId: 11155111,
+      url: `https://polygon-amoy.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265`,
+      chainId: 80002,
     },
     integration: {
       accounts: {
@@ -46,6 +52,13 @@ module.exports = {
       ],
       url: 'https://sepolia.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265',
       chainId: 11155111,
+    },
+    "preprod-polygon": {
+      accounts: [
+        process.env.PRIVATE_KEY_HEX ?? DEF,
+      ],
+      url: `https://polygon-amoy.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265`,
+      chainId: 80002,
     },
     live: {
       accounts: [
