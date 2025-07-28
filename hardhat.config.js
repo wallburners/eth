@@ -53,12 +53,12 @@ module.exports = {
       url: 'https://sepolia.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265',
       chainId: 11155111,
     },
-    "preprod-polygon": {
+    "preprod-base": {
       accounts: [
         process.env.PRIVATE_KEY_HEX ?? DEF,
       ],
-      url: `https://polygon-amoy.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265`,
-      chainId: 80002,
+      url: 'https://base-sepolia.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265',
+      chainId: 84532,
     },
     live: {
       accounts: [
