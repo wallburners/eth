@@ -60,7 +60,14 @@ module.exports = {
       url: 'https://base-sepolia.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265',
       chainId: 84532,
     },
-    live: {
+    "base": {
+      accounts: [
+        process.env.PRIVATE_KEY_HEX ?? DEF,
+      ],
+      url: 'https://base.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265',
+      chainId: 8453,
+    },
+     live: {
       accounts: [
         process.env.PRIVATE_KEY_HEX ?? DEF,
       ],
