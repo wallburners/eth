@@ -64,7 +64,7 @@ module.exports = {
       accounts: [
         process.env.PRIVATE_KEY_HEX ?? DEF,
       ],
-      url: 'https://base.infura.io/v3/ef3b43fd25fd49b2af6eac021cf5f265',
+      url: 'https://base-mainnet.infura.io/v3/f5987a8cc31f4cbf85109774f163904d',
       chainId: 8453,
     },
      live: {
